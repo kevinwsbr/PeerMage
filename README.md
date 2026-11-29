@@ -35,7 +35,8 @@ You need Node.js 22 or newer.
 
 ```sh
 npm ci
-npm run dev
+npm run build
+npm run preview
 ```
 
-Open the local URL printed by Nuxt, usually `http://localhost:3000`. PeerMage loads a sample paper on first launch. Choose **File → Open** to review another PDF, or **File → Save As** to save a project you can reopen later.
+`npm ci` installs the locked dependencies. Run it after cloning or when dependencies change. `npm run build` creates the production bundle; `npm run preview` serves it locally, usually at `http://localhost:3000`. PeerMage loads a sample paper on first launch. Choose **File → Open** to review another PDF, or **File → Save As** to save a project you can reopen later.
