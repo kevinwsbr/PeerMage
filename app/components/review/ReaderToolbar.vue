@@ -1,17 +1,10 @@
 <script setup lang="ts">
-import type { Component } from 'vue'
 import { ArrowLeft, ArrowRight, Minus, Plus } from 'lucide-vue-next'
-import type { AnnotationKind } from '../../features/review/types/domain.ts'
-
-interface ReaderTool {
-  id: AnnotationKind | 'navigate'
-  label: string
-  icon: Component
-}
+import type { AnnotationTool, AnnotationToolId } from '../../features/review/data/annotationTools.ts'
 
 defineProps<{
-  tools: ReaderTool[]
-  tool: AnnotationKind | 'navigate'
+  tools: AnnotationTool[]
+  tool: AnnotationToolId
   currentPage: number
   pageCount: number
   zoom: number
@@ -19,7 +12,7 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
-  selectTool: [id: AnnotationKind | 'navigate']
+  selectTool: [id: AnnotationToolId]
   goToPage: [page: number]
   changeZoom: [amount: number]
   fitWidth: []

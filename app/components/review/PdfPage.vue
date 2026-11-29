@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { TextLayer } from 'pdfjs-dist'
-import { CircleHelp, Flag, Highlighter, MessageCircle, MessageSquare, SpellCheck, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
+import { annotationKindOptions } from '../../features/review/data/annotationKinds.ts'
 import { findQuoteOffsets, normalizeQuotedText } from '../../features/review/data/quoteText.ts'
 import type { Annotation, AnnotationAnchor, AnnotationKind, NormalizedPoint, PageMark } from '../../features/review/types/domain.ts'
-import type { Component } from 'vue'
 import SelectionPopover from './SelectionPopover.vue'
 import type { SelectionPopoverState } from '../../features/review/types/workspace.ts'
 
@@ -41,17 +40,7 @@ let gestureStart: { x: number; y: number } | null = null
 let justSelectedText = false
 
 const pageAnnotations = computed(() => props.annotations.filter(a => a.page === props.number))
-const kinds: Array<{ id: AnnotationKind; label: string; icon: Component }> = [
-  { id: 'highlight', label: 'Highlight', icon: Highlighter },
-  { id: 'comment', label: 'Comment', icon: MessageCircle },
-  { id: 'major', label: 'Major comment', icon: Flag },
-  { id: 'minor', label: 'Minor comment', icon: MessageSquare },
-  { id: 'typo', label: 'Typo', icon: SpellCheck },
-  { id: 'strength', label: 'Strength', icon: ThumbsUp },
-  { id: 'weakness', label: 'Weakness', icon: ThumbsDown },
-  { id: 'question', label: 'Question', icon: CircleHelp }
-]
-const kindLabel = (id: AnnotationKind | string) => kinds.find(kind => kind.id === id)?.label || id
+const kindLabel = (id: AnnotationKind | string) => annotationKindOptions.find(kind => kind.id === id)?.label || id
 function annotationTooltip(id: string): string {
   const annotation = pageAnnotations.value.find(item => item.id === id)
   if (!annotation) return 'Open annotation'
@@ -320,7 +309,7 @@ onBeforeUnmount(() => { renderVersion++; renderTask?.cancel(); textLayer?.cancel
     <SelectionPopover
       v-if="selection"
       :selection="selection"
-      :kinds="kinds"
+      :kinds="annotationKindOptions"
       :chosen-kind="chosenKind"
       :note-body="noteBody"
       @dismiss="selection = null"

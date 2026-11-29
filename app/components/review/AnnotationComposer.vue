@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch, type Component } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Check, Mic, Square, X } from 'lucide-vue-next'
 import { normalizeAnnotationQuotes } from '../../features/review/data/quoteText.ts'
 import { voiceAudioSource } from '../../features/review/data/voiceComment.ts'
 import { useVoiceRecorder } from '../../composables/review/useVoiceRecorder.ts'
 import type { Annotation, AnnotationKind } from '../../features/review/types/domain.ts'
+import type { AnnotationKindInfo } from '../../features/review/data/annotationKinds.ts'
 
 const props = defineProps<{
   annotation: Annotation
   initialText: string
-  kinds: Record<AnnotationKind, { label: string; icon: Component }>
+  kinds: Record<AnnotationKind, AnnotationKindInfo>
 }>()
 const emit = defineEmits<{
   close: []

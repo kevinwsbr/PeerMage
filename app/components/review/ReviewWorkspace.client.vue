@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type ComponentPublicInstance, type ShallowRef } from 'vue'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import { ArrowRight, Check, CircleHelp, FileText, Flag, Highlighter, MessageCircle, MessageSquare, Pencil, Search, SpellCheck, ThumbsDown, ThumbsUp, X } from 'lucide-vue-next'
+import { ArrowRight, FileText, X } from 'lucide-vue-next'
 import PdfPage from './PdfPage.vue'
 import AnnotationComposer from './AnnotationComposer.vue'
 import ReaderToolbar from './ReaderToolbar.vue'
@@ -11,32 +11,29 @@ import WorkspaceMenus from './WorkspaceMenus.vue'
 import WorkspaceDialogs from './WorkspaceDialogs.vue'
 import PaperOverviewPanel from './PaperOverviewPanel.vue'
 import RelatedPapersPanel from './RelatedPapersPanel.vue'
+import WorkspaceTopbar from './WorkspaceTopbar.vue'
 import type { WorkspaceMenuAction, WorkspaceMenuName } from '../../features/review/types/workspace.ts'
 import { useRelatedPapers } from '../../composables/review/useRelatedPapers.ts'
 import { useReviewProject } from '../../composables/review/useReviewProject.ts'
 import { usePdfExport } from '../../composables/review/usePdfExport.ts'
 import { useAnnotationActions } from '../../composables/review/useAnnotationActions.ts'
 import { useProjectRegistry } from '../../composables/review/useProjectRegistry.ts'
+import { usePdfViewport } from '../../composables/review/usePdfViewport.ts'
+import { useNotebookNavigation } from '../../composables/review/useNotebookNavigation.ts'
+import { useReviewFileActions } from '../../composables/review/useReviewFileActions.ts'
 import { formatReviewSummary, summarySections } from '../../features/review/data/reviewSummary.ts'
 import { parseReviewComments } from '../../features/review/data/importReviewComments.ts'
 import { recommendationGroups } from '../../features/review/data/recommendation.ts'
-import type { Annotation, AnnotationKind } from '../../features/review/types/domain.ts'
+import type { Annotation } from '../../features/review/types/domain.ts'
+import { annotationKinds } from '../../features/review/data/annotationKinds.ts'
+import { annotationTools } from '../../features/review/data/annotationTools.ts'
+import { storageWarningText, useWorkspacePreferences } from '../../composables/review/useWorkspacePreferences.ts'
 
-interface FilePickerWindow extends Window {
-  showSaveFilePicker?: (options: { suggestedName: string; types: Array<{ description: string; accept: Record<string, string[]> }> }) => Promise<FileSystemFileHandle>
-}
 type NuxtFileInput = ComponentPublicInstance & {
   inputRef: Readonly<ShallowRef<HTMLInputElement | null>>
 }
 const { relatedPapers, relatedMode, relatedQuery, relatedResults, relatedLoading, relatedError, sanitizeRelated, lookupRelated, addRelated, addRelatedPdf } = useRelatedPapers()
 const toast = useToast()
-let storageWarningShown = false
-const storageWarning = ref(false)
-const storageWarningText = 'Browser storage is unavailable. Your review can stay open, but changes and project history may not be saved.'
-const NOTEBOOK_WIDTH_KEY = 'paper-review:notebook-width'
-const VIEW_MODE_KEY = 'paper-review:view-mode'
-const NOTEBOOK_SIDE_KEY = 'paper-review:notebook-side'
-const MOBILE_NOTEBOOK_QUERY = '(max-width: 900px)'
 const fileInput = ref<NuxtFileInput | null>(null)
 const relatedPdfInput = ref<NuxtFileInput | null>(null)
 const pdf = shallowRef<PDFDocumentProxy | null>(null)
@@ -54,11 +51,21 @@ const overallRecommendation = ref('')
 const loading = ref(false)
 const error = ref('')
 const showMobileNotes = ref(false)
-const viewMode = ref<'split' | 'document' | 'panel'>(readViewMode())
-const notebookWidth = ref(readNotebookWidth())
-const notebookWidthMinimum = 240
-const notebookWidthMaximum = ref(720)
-const notebookSide = ref(readNotebookSide())
+const {
+  storageWarning,
+  viewMode,
+  notebookWidth,
+  notebookWidthMinimum,
+  notebookWidthMaximum,
+  notebookSide,
+  readBrowserStorage,
+  writeBrowserStorage,
+  removeBrowserStorage,
+  setNotebookWidth: saveNotebookWidth,
+  setNotebookSide: saveNotebookSide,
+  setViewMode: saveViewMode,
+  reportStorageIssue
+} = useWorkspacePreferences()
 const workspace = ref<HTMLElement | null>(null)
 const readerContent = ref<HTMLElement | null>(null)
 const notebookTab = ref('notes')
@@ -69,61 +76,12 @@ const { projects, storageError, rememberProject, setActiveProject, getActiveProj
 const summaryCopied = ref(false)
 const showImportComments = ref(false)
 const importCommentsText = ref('')
-let pinchStartDistance = 0
-let pinchStartZoom = 1
 let readerResizeObserver: ResizeObserver | null = null
 let workspaceResizeObserver: ResizeObserver | null = null
 
-function readNotebookWidth() {
-  const saved = Number(readBrowserStorage('paper-review:notebook-width'))
-  return Number.isFinite(saved) && saved >= 280 && saved <= 720 ? saved : 330
-}
-
-function readViewMode(): 'split' | 'document' | 'panel' {
-  const saved = readBrowserStorage('paper-review:view-mode')
-  return saved === 'document' || saved === 'panel' ? saved : 'split'
-}
-
-function readNotebookSide(): 'left' | 'right' {
-  return readBrowserStorage(NOTEBOOK_SIDE_KEY) === 'left' ? 'left' : 'right'
-}
-
-function readBrowserStorage(key: string): string | null {
-  try { return window.localStorage.getItem(key) }
-  catch {
-    reportStorageIssue()
-    return null
-  }
-}
-
-function writeBrowserStorage(key: string, value: string): boolean {
-  try { window.localStorage.setItem(key, value); return true }
-  catch {
-    reportStorageIssue()
-    return false
-  }
-}
-
-function removeBrowserStorage(key: string): boolean {
-  try { window.localStorage.removeItem(key); return true }
-  catch {
-    reportStorageIssue()
-    return false
-  }
-}
-
-function reportStorageIssue() {
-  if (storageWarningShown) return
-  storageWarningShown = true
-  storageWarning.value = true
-}
-
 function setNotebookWidth(width: number) {
   const availableWidth = workspace.value?.clientWidth || window.innerWidth
-  const maximum = Math.max(240, Math.min(720, Math.floor(availableWidth * 0.42), availableWidth - 360))
-  notebookWidthMaximum.value = maximum
-  notebookWidth.value = Math.round(Math.max(240, Math.min(maximum, width)))
-  writeBrowserStorage(NOTEBOOK_WIDTH_KEY, String(notebookWidth.value))
+  saveNotebookWidth(width, availableWidth)
 }
 
 watch(error, message => {
@@ -132,10 +90,7 @@ watch(error, message => {
   error.value = ''
 })
 watch(storageError, message => {
-  if (message) {
-    storageWarningShown = true
-    storageWarning.value = true
-  }
+  if (message) reportStorageIssue()
 }, { immediate: true })
 
 function startNotebookResize(event: PointerEvent) {
@@ -162,6 +117,47 @@ function resizeNotebookWithKeyboard(event: KeyboardEvent) {
 
 function closeMenus() {
   openMenu.value = null
+}
+
+const {
+  goToPage,
+  changeZoom,
+  fitPdfToReader,
+  handlePdfWheel,
+  handlePdfTouchStart,
+  handlePdfTouchMove,
+  handlePdfTouchEnd
+} = usePdfViewport({
+  readerContent,
+  pageCount,
+  currentPage,
+  zoom,
+  fitMode,
+  pageBaseWidth
+})
+const {
+  setViewMode,
+  toggleNotebook,
+  isNotebookVisible,
+  closeNotebook,
+  openNotebookTab
+} = useNotebookNavigation({
+  viewMode,
+  showMobileNotes,
+  notebookTab,
+  saveViewMode,
+  closeMenus,
+  fitPdfToReader
+})
+
+function handleOutsideWheel(event: WheelEvent) {
+  const target = event.target
+  if (target instanceof Element && (
+    readerContent.value?.contains(target)
+    || target.closest('.notes-list, .summary-content, .related-content, .paper-overview')
+  )) return
+
+  event.preventDefault()
 }
 
 function openPdfPicker() {
@@ -197,8 +193,7 @@ function renameProject() {
 }
 
 function setNotebookSide(side: 'left' | 'right') {
-  notebookSide.value = side
-  writeBrowserStorage(NOTEBOOK_SIDE_KEY, side)
+  saveNotebookSide(side)
   closeMenus()
   nextTick(fitPdfToReader)
 }
@@ -241,37 +236,6 @@ function updateExportOption(key: keyof typeof exportOptions.value, value: boolea
   exportOptions.value[key] = value
 }
 
-const kinds = {
-  comment: { label: 'Comment', icon: MessageCircle },
-  major: { label: 'Major comment', icon: Flag },
-  minor: { label: 'Minor comment', icon: MessageSquare },
-  typo: { label: 'Typo', icon: SpellCheck },
-  highlight: { label: 'Highlight', icon: Highlighter },
-  strength: { label: 'Strength', icon: ThumbsUp },
-  weakness: { label: 'Weakness', icon: ThumbsDown },
-  question: { label: 'Question', icon: CircleHelp }
-}
-const kindColors: Record<AnnotationKind, 'neutral' | 'error' | 'warning' | 'success' | 'info' | 'primary' | 'secondary'> = {
-  comment: 'info',
-  major: 'error',
-  minor: 'warning',
-  typo: 'secondary',
-  highlight: 'warning',
-  strength: 'success',
-  weakness: 'error',
-  question: 'primary'
-}
-const tools: Array<{ id: AnnotationKind | 'navigate'; label: string; icon: typeof Search }> = [
-  { id: 'navigate', label: 'Read', icon: Search },
-  { id: 'comment', label: 'Comment', icon: MessageCircle },
-  { id: 'major', label: 'Major', icon: Flag },
-  { id: 'minor', label: 'Minor', icon: MessageSquare },
-  { id: 'typo', label: 'Typo', icon: SpellCheck },
-  { id: 'highlight', label: 'Highlight', icon: Highlighter },
-  { id: 'strength', label: 'Strength', icon: ThumbsUp },
-  { id: 'weakness', label: 'Weakness', icon: ThumbsDown },
-  { id: 'question', label: 'Question', icon: CircleHelp }
-]
 const {
   annotations, selectedId, selectedBulkIds, bulkMode, bulkKind, filter, query, editing,
   composerInitialText, tool, filteredAnnotations, allVisibleSelected, counts,
@@ -279,7 +243,7 @@ const {
   cancelBulkEdit, toggleBulkSelection, toggleVisibleSelection, applyBulkType,
   selectAnnotation: selectAnnotationState
 } = useAnnotationActions({
-  kinds,
+  kinds: annotationKinds,
   showSaved,
   revealNotebook: () => {
     if (viewMode.value === 'document') setViewMode('split')
@@ -390,50 +354,19 @@ const {
   reviewJson, reviewFilename
 } = reviewProject
 
+const { saveReview, saveAsReview, exportReview } = useReviewFileActions({
+  pdf,
+  saveHandle,
+  reviewJson,
+  reviewFilename,
+  save,
+  closeMenus,
+  showSaved,
+  setError: message => { error.value = message }
+})
+
 function showSaved(message: string) {
   toast.add({ title: message, color: 'success' })
-}
-
-function downloadFile(data: BlobPart, type: string, filename: string) {
-  const url = URL.createObjectURL(new Blob([data], { type }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-async function saveReview() {
-  closeMenus()
-  if (!pdf.value) return
-  save()
-  if (!saveHandle.value) return saveAsReview()
-  try {
-    const writable = await saveHandle.value.createWritable()
-    await writable.write(reviewJson())
-    await writable.close()
-    showSaved('Review saved')
-  } catch { error.value = 'The review file could not be saved. Try Save As.' }
-}
-
-async function saveAsReview() {
-  closeMenus()
-  if (!pdf.value) return
-  if ((window as FilePickerWindow).showSaveFilePicker) {
-    try {
-      const handle = await (window as FilePickerWindow).showSaveFilePicker!({ suggestedName: reviewFilename(), types: [{ description: 'Review JSON', accept: { 'application/json': ['.json'] } }] })
-      const writable = await handle.createWritable()
-      await writable.write(reviewJson())
-      await writable.close()
-      saveHandle.value = handle
-      showSaved('Review saved')
-    } catch (cause) { if (!(cause instanceof DOMException) || cause.name !== 'AbortError') error.value = 'The review file could not be saved.' }
-  } else {
-    exportReview()
-    showSaved('Review downloaded')
-  }
 }
 
 function onDocumentKeyDown(event: KeyboardEvent) {
@@ -443,93 +376,12 @@ function onDocumentKeyDown(event: KeyboardEvent) {
   if (event.key.toLowerCase() === 's' && pdf.value) { event.preventDefault(); if (event.shiftKey) saveAsReview(); else saveReview() }
 }
 
-function goToPage(page: number) {
-  currentPage.value = Math.min(pageCount.value, Math.max(1, page))
-  nextTick(() => {
-    const reader = readerContent.value
-    const pageElement = reader?.querySelector<HTMLElement>(`[data-page="${currentPage.value}"]`)
-    if (!reader || !pageElement) return
-    const offset = pageElement.getBoundingClientRect().top - reader.getBoundingClientRect().top
-    reader.scrollTo({ top: reader.scrollTop + offset, behavior: 'smooth' })
-  })
-}
-
-function changeZoom(amount: number) { fitMode.value = 'manual'; setZoom(zoom.value + amount) }
-function setZoom(value: number) { zoom.value = Math.min(2.5, Math.max(.5, Math.round(value * 100) / 100)) }
-function fitPdfToReader() {
-  if (fitMode.value !== 'width' || !readerContent.value || !pageBaseWidth.value) return
-  const inset = window.matchMedia('(max-width: 620px)').matches ? 30 : 68
-  setZoom((readerContent.value.clientWidth - inset) / pageBaseWidth.value)
-}
-function setViewMode(mode: 'split' | 'document' | 'panel') {
-  viewMode.value = mode
-  writeBrowserStorage(VIEW_MODE_KEY, mode)
-  showMobileNotes.value = mode === 'panel'
-  closeMenus()
-  nextTick(fitPdfToReader)
-}
-function toggleNotebook() {
-  if (window.matchMedia(MOBILE_NOTEBOOK_QUERY).matches && viewMode.value === 'split') {
-    showMobileNotes.value = !showMobileNotes.value
-  } else {
-    setViewMode(viewMode.value === 'document' ? 'split' : 'document')
-  }
-}
-function isNotebookVisible() {
-  return viewMode.value === 'panel' || (viewMode.value === 'split' && (!window.matchMedia(MOBILE_NOTEBOOK_QUERY).matches || showMobileNotes.value))
-}
-function closeNotebook() {
-  if (viewMode.value === 'panel' || !window.matchMedia(MOBILE_NOTEBOOK_QUERY).matches) {
-    setViewMode('document')
-    return
-  }
-  showMobileNotes.value = false
-}
-function openNotebookTab(tab: string) {
-  notebookTab.value = tab
-  if (viewMode.value === 'document') setViewMode('split')
-  if (window.matchMedia(MOBILE_NOTEBOOK_QUERY).matches) showMobileNotes.value = true
-}
-function handlePdfWheel(event: WheelEvent) {
-  if (!event.ctrlKey) return
-  event.preventDefault()
-  fitMode.value = 'manual'
-  setZoom(zoom.value * Math.exp(-event.deltaY * .008))
-}
-function touchDistance(touches: TouchList) {
-  const first = touches[0]
-  const second = touches[1]
-  if (!first || !second) return 0
-  return Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY)
-}
-function handlePdfTouchStart(event: TouchEvent) {
-  if (event.touches.length !== 2) return
-  pinchStartDistance = touchDistance(event.touches)
-  pinchStartZoom = zoom.value
-  fitMode.value = 'manual'
-}
-function handlePdfTouchMove(event: TouchEvent) {
-  if (event.touches.length !== 2 || !pinchStartDistance) return
-  event.preventDefault()
-  setZoom(pinchStartZoom * touchDistance(event.touches) / pinchStartDistance)
-}
-function handlePdfTouchEnd(event: TouchEvent) { if (event.touches.length < 2) pinchStartDistance = 0 }
-function handleOutsideWheel(event: WheelEvent) {
-  const target = event.target
-  if (target instanceof Element && (readerContent.value?.contains(target) || target.closest('.notes-list, .summary-content, .related-content, .paper-overview'))) return
-  event.preventDefault()
-}
-
 async function copySummary() {
   try {
     await navigator.clipboard.writeText(summaryText.value)
     summaryCopied.value = true
     setTimeout(() => { summaryCopied.value = false }, 2500)
   } catch { error.value = 'The summary could not be copied. Select the text and copy it manually.' }
-}
-
-function exportReview() {
-  downloadFile(reviewJson(), 'application/json', reviewFilename())
 }
 
 function openImportComments() {
@@ -609,17 +461,18 @@ onBeforeUnmount(() => {
             @update:open-menu="openMenu = $event"
             @action="handleMenuAction"
           />
-          <form v-if="renamingProject" class="project-title-edit" @submit.prevent="renameProject">
-            <UInput v-model="renameDraft" :ui="{ base: 'project-rename-input' }" aria-label="Project name" maxlength="100" @keydown.esc="cancelRenameProject" />
-            <UButton type="submit" aria-label="Save project name" :disabled="!renameDraft.trim()" color="primary" variant="ghost" size="sm"><Check :size="15" /></UButton>
-            <UButton type="button" aria-label="Cancel project rename" color="neutral" variant="ghost" size="sm" @click="cancelRenameProject"><X :size="15" /></UButton>
-          </form>
-          <div v-else class="project-title-area">
-            <div class="topbar-title" :title="projectName || 'PeerMage'">{{ projectName || 'PeerMage' }}</div>
-            <UButton v-if="pdf" aria-label="Rename project" title="Rename project" color="neutral" variant="ghost" size="xs" @click="startRenameProject"><Pencil :size="13" /></UButton>
-          </div>
+          <WorkspaceTopbar
+            :project-name="projectName"
+            :has-pdf="!!pdf"
+            :renaming-project="renamingProject"
+            :rename-draft="renameDraft"
+            :counts="counts"
+            @update:rename-draft="renameDraft = $event"
+            @save-rename="renameProject"
+            @start-rename="startRenameProject"
+            @cancel-rename="cancelRenameProject"
+          />
         </div>
-          <div class="topbar-actions"><div v-if="pdf" class="topbar-counts" aria-label="Review counts"><UBadge class="count-strength" color="success" variant="subtle" size="sm" :aria-label="`${counts.strength} strengths`"><ThumbsUp :size="13" /><strong>{{ counts.strength }}</strong><span class="topbar-count-label">Strengths</span></UBadge><UBadge class="count-weakness" color="error" variant="subtle" size="sm" :aria-label="`${counts.weakness} weaknesses`"><ThumbsDown :size="13" /><strong>{{ counts.weakness }}</strong><span class="topbar-count-label">Weaknesses</span></UBadge><UBadge class="count-highlight" color="warning" variant="subtle" size="sm" :aria-label="`${counts.highlight} highlights`"><Highlighter :size="13" /><strong>{{ counts.highlight }}</strong><span class="topbar-count-label">Highlights</span></UBadge></div></div>
       </header>
 
       <UAlert v-if="storageWarning" color="warning" variant="subtle" title="Browser storage is unavailable" :description="storageWarningText" role="status" class="storage-warning" />
@@ -627,7 +480,7 @@ onBeforeUnmount(() => {
       <div ref="workspace" :class="['workspace', `view-${viewMode}`, { 'notebook-left': notebookSide === 'left' }]">
         <main class="reader-pane" :style="{ display: viewMode === 'panel' ? 'none' : 'flex' }">
           <ReaderToolbar
-            :tools="tools"
+            :tools="annotationTools"
             :tool="tool"
             :current-page="currentPage"
             :page-count="pageCount"
@@ -684,8 +537,7 @@ onBeforeUnmount(() => {
               :all-visible-selected="allVisibleSelected"
               :can-import="!!pdf"
               :counts="counts"
-              :kinds="kinds"
-              :kind-colors="kindColors"
+              :kinds="annotationKinds"
               @update:bulk-kind="bulkKind = $event"
               @update:filter="filter = $event"
               @update:query="query = $event"
@@ -753,7 +605,7 @@ onBeforeUnmount(() => {
       v-if="editing"
       :annotation="editing"
       :initial-text="composerInitialText"
-      :kinds="kinds"
+      :kinds="annotationKinds"
       @close="closeNoteEditor"
       @save="saveAnnotation"
     />

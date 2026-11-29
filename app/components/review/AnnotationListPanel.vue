@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
+import { computed } from 'vue'
 import { ChevronDown, Ellipsis, Filter, Search, Sparkles } from 'lucide-vue-next'
 import AnnotationCard from './AnnotationCard.vue'
 import { voiceAudioSource } from '../../features/review/data/voiceComment.ts'
+import type { AnnotationKindInfo } from '../../features/review/data/annotationKinds.ts'
+import { annotationKindColors } from '../../features/review/data/annotationKindColors.ts'
 import type { Annotation, AnnotationKind } from '../../features/review/types/domain.ts'
 
-type KindInfo = { label: string; icon: Component }
-type KindColor = 'neutral' | 'error' | 'warning' | 'success' | 'info' | 'primary' | 'secondary'
 type FilterValue = 'all' | AnnotationKind
 
 const props = defineProps<{
@@ -21,8 +21,7 @@ const props = defineProps<{
   allVisibleSelected: boolean
   canImport: boolean
   counts: Record<AnnotationKind, number>
-  kinds: Record<AnnotationKind, KindInfo>
-  kindColors: Record<AnnotationKind, KindColor>
+  kinds: Record<AnnotationKind, AnnotationKindInfo>
 }>()
 
 const emit = defineEmits<{
@@ -91,7 +90,7 @@ const noteActionsMenuItems = computed(() => [
         :key="annotation.id"
         :annotation="annotation"
         :kind-label="kinds[annotation.kind].label"
-        :kind-color="kindColors[annotation.kind]"
+        :kind-color="annotationKindColors[annotation.kind]"
         :kind-icon="kinds[annotation.kind].icon"
         :selected="selectedId === annotation.id"
         :bulk-mode="bulkMode"
