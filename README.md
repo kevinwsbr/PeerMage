@@ -11,8 +11,6 @@ PeerMage is a workspace for reviewing research papers. Read a PDF, attach struct
 
 ## Screenshots
 
-The screenshots use a separate sample project with examples of each annotation type.
-
 ### Review workspace
 
 ![PeerMage workspace showing a sample paper and its review notebook](screenshots/workspace.png)
