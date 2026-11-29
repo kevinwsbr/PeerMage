@@ -44,17 +44,6 @@ let gestureStart: { x: number; y: number } | null = null
 let justSelectedText = false
 
 const pageAnnotations = computed(() => props.annotations.filter(a => a.page === props.number))
-const kindColorTokens: Record<AnnotationKind, string> = {
-  comment: 'info',
-  major: 'error',
-  minor: 'info',
-  typo: 'warning',
-  highlight: 'warning',
-  strength: 'success',
-  weakness: 'error',
-  question: 'primary'
-}
-const markStyleWithType = (mark: PageMark) => ({ ...markStyle(mark), '--mark-type-color': `var(--ui-${kindColorTokens[mark.kind]})` })
 const kinds: Array<{ id: AnnotationKind; label: string; icon: Component }> = [
   { id: 'highlight', label: 'Highlight', icon: Highlighter },
   { id: 'comment', label: 'Comment', icon: MessageCircle },
@@ -296,11 +285,11 @@ onBeforeUnmount(() => { renderVersion++; renderTask?.cancel(); textLayer?.cancel
     <div class="page-caption"><span>PAGE {{ String(number).padStart(2, '0') }}</span><span class="page-caption-line"></span></div>
     <div ref="pageEl" :class="['pdf-page', `tool-${tool}`]" :style="{ width: `${size.width}px`, height: `${size.height}px`, '--scale-factor': zoom }" @pointerdown="pagePointerDown" @pointermove="pagePointerMove" @pointerup="pagePointerUp" @pointercancel="pagePointerCancel">
       <canvas ref="canvas" aria-hidden="true"></canvas>
-      <div v-for="(mark, index) in marks" :key="`${mark.id}-${index}`" :class="['text-mark', `text-mark-${mark.kind}`, { 'text-mark-selected': mark.id === selectedId }]" :style="markStyleWithType(mark)" :data-annotation-id="mark.id" :role="mark.kind === 'highlight' ? 'button' : undefined" :tabindex="mark.kind === 'highlight' ? 0 : undefined" :title="annotationTooltip(mark.id)" :aria-label="annotationTooltip(mark.id)" @pointerdown.stop @click.stop="emit('select', mark.id)" @keydown.enter.stop="emit('select', mark.id)" @keydown.space.prevent.stop="emit('select', mark.id)"></div>
+      <div v-for="(mark, index) in marks" :key="`${mark.id}-${index}`" :class="['text-mark', `text-mark-${mark.kind}`]" :style="markStyle(mark)" :data-annotation-id="mark.id" :role="mark.kind === 'highlight' ? 'button' : undefined" :tabindex="mark.kind === 'highlight' ? 0 : undefined" :title="annotationTooltip(mark.id)" :aria-label="annotationTooltip(mark.id)" @pointerdown.stop @click.stop="emit('select', mark.id)" @keydown.enter.stop="emit('select', mark.id)" @keydown.space.prevent.stop="emit('select', mark.id)"></div>
       <div v-for="(rect, index) in selection?.rects || []" :key="`draft-${index}`" class="text-mark text-mark-draft" :style="markStyle(rect)"></div>
       <div v-if="areaDraft" class="text-mark text-mark-draft" :style="markStyle(areaDraft)"></div>
       <div ref="textLayerEl" class="textLayer" @pointerdown="selection = null" @pointerup="captureSelection" @keyup="captureSelection"></div>
-      <UButton v-for="annotation in pageAnnotations.filter(item => item.rect && item.kind === 'highlight')" :key="annotation.id" type="button" color="neutral" variant="ghost" size="sm" :ui="{ base: 'rounded-none border-0 p-0 shadow-none' }" :aria-label="annotationTooltip(annotation.id)" :title="annotationTooltip(annotation.id)" :class="['annotation-highlight', { 'text-mark-selected': annotation.id === selectedId }]" :style="{ ...legacyStyle(annotation.rect!), '--mark-type-color': 'var(--ui-warning)' }" :data-annotation-id="annotation.id" @pointerdown.stop @click.stop="emit('select', annotation.id)" />
+      <UButton v-for="annotation in pageAnnotations.filter(item => item.rect && item.kind === 'highlight')" :key="annotation.id" type="button" color="neutral" variant="ghost" size="sm" :ui="{ base: 'rounded-none border-0 p-0 shadow-none' }" :aria-label="annotationTooltip(annotation.id)" :title="annotationTooltip(annotation.id)" :class="['annotation-highlight']" :style="legacyStyle(annotation.rect!)" :data-annotation-id="annotation.id" @pointerdown.stop @click.stop="emit('select', annotation.id)" />
     </div>
     <div v-if="selection" class="selection-popover" :style="{ left: `${selection.left}px`, top: `${selection.top + 20}px` }">
       <div class="selection-quote-row"><div class="selection-quote">{{ selection.quote ? `“${selection.quote}”` : 'Page mark' }}</div><UButton class="selection-dismiss" aria-label="Dismiss selection" color="neutral" variant="ghost" size="xs" @click="selection = null"><X :size="14" /></UButton></div>

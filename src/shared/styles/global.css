@@ -16,6 +16,16 @@
     @apply m-0 bg-default font-sans text-default antialiased;
   }
 
+  ::selection {
+    color: var(--ui-text);
+    background: color-mix(in srgb, var(--ui-primary) 18%, white);
+  }
+
+  :is(.reader-content, .notes-list, .summary-content, .related-content, .paper-overview, .file-menu-panel, .recent-list, .composer, .export-dialog) {
+    scrollbar-color: var(--ui-border-accented) transparent;
+    scrollbar-width: thin;
+  }
+
   *,
   *::before,
   *::after {
@@ -130,6 +140,22 @@
     @apply shrink-0;
   }
 
+  .tool-button.selected {
+    color: var(--tool-color, var(--ui-primary));
+    background-color: color-mix(in srgb, var(--tool-color, var(--ui-primary)) 9%, var(--ui-bg));
+  }
+
+  .tool-comment { --tool-color: var(--ui-info); }
+  .tool-major,
+  .tool-weakness { --tool-color: var(--ui-error); }
+  .tool-minor { --tool-color: var(--ui-info); }
+  .tool-typo,
+  .tool-highlight { --tool-color: var(--ui-warning); }
+  .tool-strength { --tool-color: var(--ui-success); }
+  .tool-question { --tool-color: var(--ui-primary); }
+
+  .fit-width-button.active { @apply bg-elevated text-default; }
+
   .reader-toolbar [data-slot="base"] { @apply px-2 py-1 text-xs; }
   .notebook-tabs [data-slot="base"],
   .filter-row [data-slot="base"],
@@ -239,7 +265,7 @@
   .text-mark-typo { color: var(--ui-warning); background: color-mix(in srgb, var(--ui-warning) 16%, transparent); border-bottom-style: dashed; }
   .text-mark-question { color: var(--ui-primary); background: color-mix(in srgb, var(--ui-primary) 16%, transparent); }
   .text-mark-highlight { pointer-events: auto; cursor: help; z-index: 3; }
-  .text-mark-selected { outline: 2px solid var(--mark-type-color, var(--ui-primary)); outline-offset: 1px; }
+  .text-mark-highlight:focus-visible { outline: 2px solid var(--ui-warning); outline-offset: 2px; }
   .text-mark-draft { background: color-mix(in srgb, var(--ui-primary) 22%, transparent); }
 
   .annotation-pin {
@@ -359,7 +385,33 @@
   .no-notes p { @apply text-sm leading-6 text-muted; }
 
   .note-card {
-    @apply relative mb-2 cursor-pointer rounded-xl bg-default shadow-none transition-colors hover:bg-elevated;
+    @apply relative mb-2 cursor-pointer rounded-xl bg-default shadow-none transition-[background-color,outline-color] duration-150 hover:bg-elevated;
+  }
+
+  .note-card.note-comment { --note-color: var(--ui-info); }
+  .note-card.note-major,
+  .note-card.note-weakness { --note-color: var(--ui-error); }
+  .note-card.note-minor { --note-color: var(--ui-info); }
+  .note-card.note-typo,
+  .note-card.note-highlight { --note-color: var(--ui-warning); }
+  .note-card.note-strength { --note-color: var(--ui-success); }
+  .note-card.note-question { --note-color: var(--ui-primary); }
+
+  .note-card.note-selected,
+  .note-card.bulk-selected {
+    outline: 2px solid color-mix(in srgb, var(--note-color, var(--ui-primary)) 78%, var(--ui-bg));
+    outline-offset: -2px;
+    background-color: color-mix(in srgb, var(--note-color, var(--ui-primary)) 4%, var(--ui-bg));
+  }
+
+  .note-card.note-selected:hover,
+  .note-card.bulk-selected:hover {
+    background-color: color-mix(in srgb, var(--note-color, var(--ui-primary)) 7%, var(--ui-bg));
+  }
+
+  .note-card:focus-visible {
+    outline: 2px solid var(--note-color, var(--ui-primary));
+    outline-offset: 2px;
   }
 
   .note-card-top { @apply flex items-center gap-2 text-xs; }
@@ -451,7 +503,19 @@
   .composer-subtitle,
   .export-dialog > p { @apply mt-2 text-sm leading-6 text-muted; }
   .kind-picker { @apply my-4 flex flex-wrap gap-2; }
-  .kind-picker .active { @apply ring-1 ring-primary/40; }
+  .kind-picker .active {
+    color: var(--kind-color, var(--ui-primary));
+    border-color: color-mix(in srgb, var(--kind-color, var(--ui-primary)) 45%, var(--ui-border));
+    background-color: color-mix(in srgb, var(--kind-color, var(--ui-primary)) 9%, var(--ui-bg));
+  }
+  .kind-comment { --kind-color: var(--ui-info); }
+  .kind-major,
+  .kind-weakness { --kind-color: var(--ui-error); }
+  .kind-minor { --kind-color: var(--ui-info); }
+  .kind-typo,
+  .kind-highlight { --kind-color: var(--ui-warning); }
+  .kind-strength { --kind-color: var(--ui-success); }
+  .kind-question { --kind-color: var(--ui-primary); }
   .composer label { @apply mb-2 mt-4 block text-xs font-semibold text-muted; }
   .voice-panel { @apply mt-4 grid gap-2 rounded-lg border border-default bg-elevated p-3 sm:p-4; }
   .voice-actions { @apply flex flex-wrap items-center gap-2; }
@@ -477,6 +541,12 @@
   .import-preview span { @apply rounded-full border border-default px-2 py-1; }
   .import-feedback { @apply mt-3 text-sm leading-5 text-warning; }
   .import-feedback.error { @apply text-error; }
+
+  .composer textarea,
+  .export-dialog textarea,
+  .paper-overview textarea {
+    line-height: 1.55;
+  }
 
   .mobile-notes-button,
   .mobile-close { @apply hidden; }
