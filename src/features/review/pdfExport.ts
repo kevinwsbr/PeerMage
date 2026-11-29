@@ -9,6 +9,10 @@ import type { PdfExportOptions } from './pdfExportOptions.ts'
 
 interface ExportRectangle { x: number; y: number; width: number; height: number }
 interface ExportTarget { page: import('pdf-lib').PDFPage; point: { x: number; y: number } }
+interface PageAnnotationStrategy {
+  appendixTargets: Map<string, ExportTarget>
+  renderPage(page: import('pdf-lib').PDFPage, notes: Array<{ note: Annotation; number: number }>): void
+}
 interface PdfExportConfig extends Partial<PdfExportOptions> {
   regularFontBytes?: Uint8Array | undefined
   boldFontBytes?: Uint8Array | undefined
@@ -274,6 +278,32 @@ async function embedSideNoteFonts(document: import('pdf-lib').PDFDocument, optio
   }
 }
 
+function createInlineAnnotationStrategy(
+  document: import('pdf-lib').PDFDocument,
+  locations: Record<string, ExportRectangle[]>,
+  options: PdfExportOptions,
+  targets: Map<string, ExportTarget>
+): PageAnnotationStrategy {
+  return {
+    appendixTargets: targets,
+    renderPage(page, notes) { addInlineMarks(document, page, notes, locations, options) }
+  }
+}
+
+function createMarginNoteStrategy(
+  document: import('pdf-lib').PDFDocument,
+  locations: Record<string, ExportRectangle[]>,
+  options: PdfExportOptions,
+  regular: import('pdf-lib').PDFFont,
+  bold: import('pdf-lib').PDFFont
+): PageAnnotationStrategy {
+  const boxTargets = new Map<string, ExportTarget>()
+  return {
+    appendixTargets: boxTargets,
+    renderPage(page, notes) { addMarginComments(document, page, notes, locations, regular, bold, options, boxTargets) }
+  }
+}
+
 export async function createCommentedPdf(pdfBytes: ArrayBuffer | Uint8Array, annotations: readonly Annotation[], locations: Record<string, ExportRectangle[]> = {}, options: PdfExportConfig = {}): Promise<Uint8Array> {
   const document = await PDFDocument.load(pdfBytes)
   const pages = document.getPages()
@@ -282,13 +312,14 @@ export async function createCommentedPdf(pdfBytes: ArrayBuffer | Uint8Array, ann
   const ordered = annotations.map(normalizeAnnotationQuotes).sort((a, b) => (a.page || 0) - (b.page || 0) || a.createdAt - b.createdAt)
   const titlePoint = titlePointFor(pages, ordered, locations)
   const { targets, byPage } = createTargets(pages, ordered, locations, titlePoint)
-  const boxTargets = new Map<string, ExportTarget>()
+  const placementStrategy = report.sideNotes && regular && bold
+    ? createMarginNoteStrategy(document, locations, report, regular, bold)
+    : createInlineAnnotationStrategy(document, locations, report, targets)
   for (const [pageIndex, page] of pages.entries()) {
     const notes = byPage.get(pageIndex) || []
-    if (report.sideNotes && regular && bold) addMarginComments(document, page, notes, locations, regular, bold, report, boxTargets)
-    else if (notes.length) addInlineMarks(document, page, notes, locations, report)
+    placementStrategy.renderPage(page, notes)
   }
 
-  if (report.appendix && options.regularFontBytes && options.boldFontBytes) await appendReviewAppendix(document, ordered, options.paperTitle, options.regularFontBytes, options.boldFontBytes, report.colors, options.paperSummary, options.overallRecommendation, pages[0]?.getCropBox(), report.sideNotes ? boxTargets : targets)
+  if (report.appendix && options.regularFontBytes && options.boldFontBytes) await appendReviewAppendix(document, ordered, options.paperTitle, options.regularFontBytes, options.boldFontBytes, report.colors, options.paperSummary, options.overallRecommendation, pages[0]?.getCropBox(), placementStrategy.appendixTargets)
   return document.save()
 }
