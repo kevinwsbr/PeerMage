@@ -198,6 +198,10 @@
     @apply block;
   }
 
+  .pdf-page-error {
+    @apply absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-default/95 p-8 text-center text-sm text-default;
+  }
+
   .pdf-page.tool-comment,
   .pdf-page.tool-strength,
   .pdf-page.tool-weakness,
@@ -385,7 +389,7 @@
   .no-notes p { @apply text-sm leading-6 text-muted; }
 
   .note-card {
-    @apply relative mb-2 cursor-pointer rounded-xl bg-default shadow-none transition-[background-color,outline-color] duration-150 hover:bg-elevated;
+    @apply relative mb-2 rounded-xl bg-default shadow-none transition-[background-color,outline-color] duration-150 hover:bg-elevated;
   }
 
   .note-card.note-comment { --note-color: var(--ui-info); }
@@ -409,14 +413,15 @@
     background-color: color-mix(in srgb, var(--note-color, var(--ui-primary)) 7%, var(--ui-bg));
   }
 
-  .note-card:focus-visible {
+  .note-card-select:focus-visible {
     outline: 2px solid var(--note-color, var(--ui-primary));
     outline-offset: 2px;
+    border-radius: .5rem;
   }
 
-  .note-card-top { @apply flex items-center gap-2 text-xs; }
-  .note-card-spacer { @apply min-w-0 flex-1; }
-  .note-location { @apply mt-2 block text-[10px] font-medium uppercase tracking-wide text-muted; }
+  .note-card-top { @apply flex items-start gap-2 text-xs; }
+  .note-card-select { @apply block min-w-0 flex-1 cursor-pointer text-left; }
+  .note-location { @apply mt-2 block text-xs font-medium uppercase tracking-wide text-muted; }
   .note-card blockquote { @apply my-2 border-l-2 border-default pl-2 text-sm italic text-muted; }
   .note-card p { @apply my-2 whitespace-pre-wrap break-words text-sm leading-5 text-default; }
   .note-actions { @apply flex shrink-0 items-center gap-0.5; }

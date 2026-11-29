@@ -40,26 +40,34 @@ function noteLocation(note: Annotation, font: import('pdf-lib').PDFFont, maxWidt
   return `${page}  /  ${vertical} ${horizontal}`
 }
 
-function wrapText(value: unknown, font: import('pdf-lib').PDFFont, size: number, maxWidth: number): string[] {
-  const lines: string[] = []
-  for (const paragraph of String(value || '').split(/\r?\n/)) {
-    if (!paragraph.trim()) { lines.push(''); continue }
-    let line = ''
-    for (const word of paragraph.trim().split(/\s+/)) {
-      const candidate = line ? `${line} ${word}` : word
-      if (font.widthOfTextAtSize(candidate, size) <= maxWidth) { line = candidate; continue }
-      if (line) lines.push(line)
-      line = ''
-      for (const character of Array.from(word)) {
-        if (line && font.widthOfTextAtSize(line + character, size) > maxWidth) {
-          lines.push(line)
-          line = character
-        } else line += character
-      }
-    }
-    if (line) lines.push(line)
+function wrapWord(word: string, lines: string[], font: import('pdf-lib').PDFFont, size: number, maxWidth: number): void {
+  let line = ''
+  for (const character of Array.from(word)) {
+    if (line && font.widthOfTextAtSize(line + character, size) > maxWidth) {
+      lines.push(line)
+      line = character
+    } else line += character
   }
+  if (line) lines.push(line)
+}
+
+function wrapParagraph(paragraph: string, font: import('pdf-lib').PDFFont, size: number, maxWidth: number): string[] {
+  if (!paragraph.trim()) return ['']
+  const lines: string[] = []
+  let line = ''
+  for (const word of paragraph.trim().split(/\s+/)) {
+    const candidate = line ? `${line} ${word}` : word
+    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) { line = candidate; continue }
+    if (line) lines.push(line)
+    wrapWord(word, lines, font, size, maxWidth)
+    line = ''
+  }
+  if (line) lines.push(line)
   return lines
+}
+
+function wrapText(value: unknown, font: import('pdf-lib').PDFFont, size: number, maxWidth: number): string[] {
+  return String(value || '').split(/\r?\n/).flatMap(paragraph => wrapParagraph(paragraph, font, size, maxWidth))
 }
 
 export async function appendReviewAppendix(document: import('pdf-lib').PDFDocument, orderedNotes: readonly Annotation[], paperTitle: string | undefined, regularFontBytes: Uint8Array | undefined, boldFontBytes: Uint8Array | undefined, colors = true, paperSummary = '', overallRecommendation = '', paperPage: { width: number; height: number } | undefined = undefined, targets: Map<string, AppendixTarget> = new Map()): Promise<void> {

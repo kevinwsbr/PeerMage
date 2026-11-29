@@ -4,11 +4,10 @@ import regularFontUrl from 'pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf
 import boldFontUrl from 'pdfjs-dist/standard_fonts/LiberationSans-Bold.ttf?url'
 import { isPaperWideNote } from '../reviewNoteText.ts'
 import { findPdfTitleRectangles } from '../pdfTitleLocation.ts'
-import { normalizePdfExportOptions, pdfExportChoices } from '../pdfExportOptions.ts'
+import { pdfExportChoices } from '../pdfExportOptions.ts'
+import { readPdfExportPreferences, savePdfExportPreferences } from '../pdfExportPreferences.ts'
 import type { Annotation } from '../domain.ts'
-import type { PdfExportOptions } from '../pdfExportOptions.ts'
 
-const OPTIONS_KEY = 'paper-review:pdf-export-options'
 interface ExportState {
   pdf: ShallowRef<pdfjsLib.PDFDocumentProxy | null>
   annotations: Ref<Annotation[]>
@@ -23,16 +22,17 @@ interface ExportState {
   setError: (message: string) => void
 }
 
-function readOptions(): PdfExportOptions {
-  try { return normalizePdfExportOptions(JSON.parse(localStorage.getItem(OPTIONS_KEY) || '{}')) }
-  catch { return normalizePdfExportOptions() }
-}
-
 export function usePdfExport(state: ExportState) {
   const exportingPdf = ref(false)
   const showExportSettings = ref(false)
-  const exportOptions = ref(readOptions())
-  watch(exportOptions, value => localStorage.setItem(OPTIONS_KEY, JSON.stringify(value)), { deep: true })
+  let preferenceErrorReported = false
+  const reportPreferenceError = (message: string) => {
+    if (preferenceErrorReported) return
+    preferenceErrorReported = true
+    state.setError(message)
+  }
+  const exportOptions = ref(readPdfExportPreferences(reportPreferenceError))
+  watch(exportOptions, value => savePdfExportPreferences(value, reportPreferenceError), { deep: true })
 
   function exportBaseName(): string {
     return state.fileName.value.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'review'
@@ -49,6 +49,28 @@ export function usePdfExport(state: ExportState) {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
+  function noteRectangles(note: Annotation, pageElement: HTMLElement | null, pageBounds: DOMRect | undefined): Array<{ x: number; y: number; w: number; h: number }> {
+    const hasPageBounds = Boolean(pageElement && pageBounds?.width && pageBounds.height)
+    const marks = hasPageBounds
+      ? [...pageElement!.querySelectorAll<HTMLElement>('.text-mark[data-annotation-id]')].filter(mark => mark.dataset.annotationId === note.id)
+      : []
+    const rectangles = marks.map(mark => {
+      const bounds = mark.getBoundingClientRect()
+      return { x: (bounds.left - pageBounds!.left) / pageBounds!.width, y: (bounds.top - pageBounds!.top) / pageBounds!.height, w: bounds.width / pageBounds!.width, h: bounds.height / pageBounds!.height }
+    })
+    if (!rectangles.length && note.rect) rectangles.push({ ...note.rect, w: Math.max(note.rect.w || 0, .002), h: Math.max(note.rect.h || 0, .002) })
+    return rectangles
+  }
+
+  function pdfRectangles(rectangles: Array<{ x: number; y: number; w: number; h: number }>, viewport: { width: number; height: number; convertToPdfPoint: (x: number, y: number) => ArrayLike<number> }): Array<{ x: number; y: number; width: number; height: number }> {
+    return rectangles.map(rect => {
+      const first = viewport.convertToPdfPoint(rect.x * viewport.width, rect.y * viewport.height)
+      const second = viewport.convertToPdfPoint((rect.x + rect.w) * viewport.width, (rect.y + rect.h) * viewport.height)
+      const x1 = first[0]!, y1 = first[1]!, x2 = second[0]!, y2 = second[1]!
+      return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) }
+    })
+  }
+
   async function collectPdfLocations(paperTitle: string): Promise<Record<string, Array<{ x: number; y: number; width: number; height: number }>>> {
     const locations: Record<string, Array<{ x: number; y: number; width: number; height: number }>> = {}
     for (let number = 1; number <= state.pageCount.value; number++) {
@@ -59,20 +81,9 @@ export function usePdfExport(state: ExportState) {
       const pageElement = document.querySelector<HTMLElement>(`.pdf-page-wrap[data-page="${number}"] .pdf-page`)
       const pageBounds = pageElement?.getBoundingClientRect()
       for (const note of notes) {
-        const marks = pageElement && pageBounds?.width && pageBounds.height
-          ? [...pageElement.querySelectorAll<HTMLElement>('.text-mark[data-annotation-id]')].filter(mark => mark.dataset.annotationId === note.id)
-          : []
-        const rectangles = marks.map(mark => {
-          const bounds = mark.getBoundingClientRect()
-          return { x: (bounds.left - pageBounds!.left) / pageBounds!.width, y: (bounds.top - pageBounds!.top) / pageBounds!.height, w: bounds.width / pageBounds!.width, h: bounds.height / pageBounds!.height }
-        })
-        if (!rectangles.length && note.rect) rectangles.push({ ...note.rect, w: Math.max(note.rect.w || 0, .002), h: Math.max(note.rect.h || 0, .002) })
+        const rectangles = noteRectangles(note, pageElement, pageBounds)
         if (!rectangles.length) continue
-        locations[note.id] = rectangles.map(rect => {
-          const [x1, y1] = viewport.convertToPdfPoint(rect.x * viewport.width, rect.y * viewport.height)
-          const [x2, y2] = viewport.convertToPdfPoint((rect.x + rect.w) * viewport.width, (rect.y + rect.h) * viewport.height)
-          return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) }
-        })
+        locations[note.id] = pdfRectangles(rectangles, viewport)
       }
     }
     const generalNotes = state.annotations.value.filter(isPaperWideNote)

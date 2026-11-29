@@ -2,12 +2,13 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { TextLayer } from 'pdfjs-dist'
 import { Check, ChevronDown, CircleHelp, Flag, Highlighter, MessageCircle, MessageSquare, Mic, SpellCheck, ThumbsDown, ThumbsUp, X } from 'lucide-vue-next'
+import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import { findQuoteOffsets, normalizeQuotedText } from '../quoteText.ts'
 import type { Annotation, AnnotationAnchor, AnnotationKind, NormalizedPoint, PageMark } from '../domain.ts'
 import type { Component } from 'vue'
 
 const props = defineProps<{
-  pdf: import('pdfjs-dist').PDFDocumentProxy | null
+  pdf: PDFDocumentProxy | null
   number: number
   zoom: number
   annotations: Annotation[]
@@ -23,6 +24,7 @@ const canvas = ref<HTMLCanvasElement | null>(null)
 const pageEl = ref<HTMLElement | null>(null)
 const textLayerEl = ref<HTMLDivElement | null>(null)
 const size = ref({ width: 612, height: 792 })
+const renderError = ref<string | null>(null)
 const marks = ref<PageMark[]>([])
 const selection = ref<{
   anchor?: Annotation['anchor']
@@ -66,6 +68,7 @@ function annotationTooltip(id: string): string {
 async function render() {
   if (!props.pdf || !canvas.value || !textLayerEl.value) return
   const version = ++renderVersion
+  renderError.value = null
   textLayer?.cancel()
   textLayer = null
   textDivs = []
@@ -75,7 +78,17 @@ async function render() {
     renderTask.cancel()
     try { await renderTask.promise } catch { /* cancelled render */ }
   }
-  const page = await props.pdf.getPage(props.number)
+  try { await renderPage(version) } catch (error) {
+    if (version !== renderVersion || isRenderCancellation(error)) return
+    console.error(`Failed to render PDF page ${props.number}.`, error)
+    renderError.value = 'This page could not be rendered. Try again, or reopen the PDF if the problem continues.'
+  }
+}
+
+async function renderPage(version: number): Promise<void> {
+  const pdf = props.pdf
+  if (!pdf) return
+  const page = await pdf.getPage(props.number)
   if (version !== renderVersion) return
   const viewport = page.getViewport({ scale: props.zoom })
   size.value = { width: viewport.width, height: viewport.height }
@@ -87,17 +100,33 @@ async function render() {
   canvas.value.style.width = `${viewport.width}px`
   canvas.value.style.height = `${viewport.height}px`
   const context = canvas.value.getContext('2d')
-  if (!context) return
-  renderTask = page.render({ canvasContext: context, viewport, transform: [pixelRatio, 0, 0, pixelRatio, 0, 0] })
-  try { await renderTask.promise } catch (error) { if (!(error instanceof Error) || !('name' in error) || error.name !== 'RenderingCancelledException') throw error }
+  if (!context) throw new Error('A canvas context could not be created.')
+  const currentTask = page.render({ canvasContext: context, viewport, transform: [pixelRatio, 0, 0, pixelRatio, 0, 0] })
+  renderTask = currentTask
+  try { await currentTask.promise } catch (error) {
+    if (!isRenderCancellation(error)) throw error
+  } finally {
+    if (renderTask === currentTask) renderTask = null
+  }
   if (version !== renderVersion) return
-  textLayerEl.value.replaceChildren()
-  textLayer = new TextLayer({ textContentSource: page.streamTextContent({ includeMarkedContent: true }), container: textLayerEl.value, viewport })
-  await textLayer.render()
+  await renderTextLayer(page, viewport, version)
+}
+
+async function renderTextLayer(page: PDFPageProxy, viewport: ReturnType<PDFPageProxy['getViewport']>, version: number): Promise<void> {
+  const container = textLayerEl.value
+  if (!container || version !== renderVersion) return
+  container.replaceChildren()
+  const currentTextLayer = new TextLayer({ textContentSource: page.streamTextContent({ includeMarkedContent: true }), container, viewport })
+  textLayer = currentTextLayer
+  await currentTextLayer.render()
   if (version !== renderVersion) return
-  textDivs = textLayer.textDivs as HTMLDivElement[]
+  textDivs = currentTextLayer.textDivs as HTMLDivElement[]
   textDivs.forEach((div, index) => { div.dataset.textIndex = String(index) })
   updateMarks()
+}
+
+function isRenderCancellation(error: unknown): boolean {
+  return error instanceof Error && error.name === 'RenderingCancelledException'
 }
 
 function spanFor(node: Node): HTMLElement | null {
@@ -290,6 +319,10 @@ onBeforeUnmount(() => { renderVersion++; renderTask?.cancel(); textLayer?.cancel
       <div v-if="areaDraft" class="text-mark text-mark-draft" :style="markStyle(areaDraft)"></div>
       <div ref="textLayerEl" class="textLayer" @pointerdown="selection = null" @pointerup="captureSelection" @keyup="captureSelection"></div>
       <UButton v-for="annotation in pageAnnotations.filter(item => item.rect && item.kind === 'highlight')" :key="annotation.id" type="button" color="neutral" variant="ghost" size="sm" :ui="{ base: 'rounded-none border-0 p-0 shadow-none' }" :aria-label="annotationTooltip(annotation.id)" :title="annotationTooltip(annotation.id)" :class="['annotation-highlight']" :style="legacyStyle(annotation.rect!)" :data-annotation-id="annotation.id" @pointerdown.stop @click.stop="emit('select', annotation.id)" />
+      <div v-if="renderError" class="pdf-page-error" role="alert">
+        <p>{{ renderError }}</p>
+        <UButton type="button" color="primary" variant="soft" size="sm" @click="render">Retry page</UButton>
+      </div>
     </div>
     <div v-if="selection" class="selection-popover" :style="{ left: `${selection.left}px`, top: `${selection.top + 20}px` }">
       <div class="selection-quote-row"><div class="selection-quote">{{ selection.quote ? `“${selection.quote}”` : 'Page mark' }}</div><UButton class="selection-dismiss" aria-label="Dismiss selection" color="neutral" variant="ghost" size="xs" @click="selection = null"><X :size="14" /></UButton></div>

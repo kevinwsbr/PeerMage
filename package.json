@@ -7,9 +7,12 @@
     "dev": "nuxt dev --host 0.0.0.0",
     "build": "nuxt build",
     "test": "node --experimental-strip-types --test",
+    "test:e2e": "npm run build && playwright test",
+    "readme:artifacts": "node scripts/create-readme-demo.mjs",
+    "readme:screenshots": "node scripts/capture-readme-screenshots.mjs",
     "typecheck": "nuxt typecheck",
     "preview": "nuxt preview --host 0.0.0.0",
-    "lint": "eslint src tests *.config.js",
+    "lint": "eslint src tests e2e *.config.js *.config.ts",
     "deadcode": "knip",
     "test:unit": "node --experimental-strip-types --test"
   },
@@ -26,6 +29,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@iconify-json/lucide": "^1.2.161",
+    "@playwright/test": "^1.65.1",
     "eslint": "^10.16.0",
     "eslint-plugin-sonarjs": "^4.2.3",
     "eslint-plugin-vue": "^10.12.1",

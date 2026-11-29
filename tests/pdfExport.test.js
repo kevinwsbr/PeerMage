@@ -5,6 +5,8 @@ import { PDFDocument, PDFHexString, PDFName } from 'pdf-lib'
 import fontkit from '@pdf-lib/fontkit'
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { createCommentedPdf } from '../src/features/review/pdfExport.ts'
+
+const GENERAL_ASSESSMENT = 'General assessment.'
 import { findPdfTitleRectangles } from '../src/features/review/pdfTitleLocation.ts'
 
 const fontOptions = {
@@ -121,7 +123,7 @@ test('general comments attach to the paper title in side notes and PDF icons', a
   const title = findPdfTitleRectangles((await sourcePage.getTextContent()).items, fontOptions.paperTitle, sourcePage.view)
   await sourceReader.destroy()
   assert.equal(title.length, 1)
-  const note = { id: 'general', kind: 'comment', page: null, body: 'General assessment.', createdAt: 1 }
+  const note = { id: 'general', kind: 'comment', page: null, body: GENERAL_ASSESSMENT, createdAt: 1 }
 
   const withMargin = await PDFDocument.load(await createCommentedPdf(source, [note], { general: title }, { ...fontOptions, appendix: false }))
   const marginIcon = withMargin.context.lookup(withMargin.getPage(0).node.Annots().get(0)).lookup(PDFName.of('Rect'))
@@ -136,7 +138,7 @@ test('general comments attach to the paper title in side notes and PDF icons', a
 test('general margin heading is plain text and appendix link focuses its box', async () => {
   const original = await PDFDocument.create()
   original.addPage([400, 500])
-  const note = { id: 'general', kind: 'comment', page: null, body: 'General assessment.', createdAt: 1 }
+  const note = { id: 'general', kind: 'comment', page: null, body: GENERAL_ASSESSMENT, createdAt: 1 }
   const title = [{ x: 80, y: 420, width: 180, height: 20 }]
   const bytes = await createCommentedPdf(await original.save(), [note], { general: title }, fontOptions)
   const exported = await PDFDocument.load(bytes)
@@ -222,7 +224,7 @@ test('paper-level notes underline every title line without shading it', async ()
   const original = await PDFDocument.create()
   original.addPage([400, 500])
   const source = await original.save()
-  const note = { id: 'general', kind: 'comment', page: null, body: 'General assessment.', createdAt: 1 }
+  const note = { id: 'general', kind: 'comment', page: null, body: GENERAL_ASSESSMENT, createdAt: 1 }
   const title = { general: [{ x: 80, y: 420, width: 180, height: 20 }, { x: 90, y: 390, width: 150, height: 20 }] }
   const inlineBytes = await createCommentedPdf(source, [note], title, { ...fontOptions, sideNotes: false, pdfComments: false, appendix: false })
   const inlineReader = await pdfjsLib.getDocument({ data: new Uint8Array(inlineBytes) }).promise

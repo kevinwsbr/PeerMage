@@ -8,6 +8,8 @@ dist/
 .data/
 coverage/
 .vite/
+test-results/
+playwright-report/
 
 # Local scratch files
 tmp/

@@ -4,15 +4,22 @@ import { formatReviewSummary } from '../src/features/review/reviewSummary.ts'
 import { migrateLegacyGeneralComments } from '../src/features/review/legacyGeneralComments.ts'
 import { normalizeRecommendation, recommendationLabel } from '../src/features/review/recommendation.ts'
 
+const PAPER_TITLE = 'Example paper'
+const PAPER_OVERVIEW = 'The paper proposes a new review method.'
+const OVERALL_RECOMMENDATION = 'Overall recommendation'
+const PAPER_SUMMARY_LABEL = 'Paper summary'
+const MAJOR_REVISION = 'Major revision'
+const MAJOR_REVISION_VALUE = 'major-revision'
+
 test('summary contains reviewer comments without page numbers or quoted passages', () => {
   const notes = [
     { kind: 'minor', body: 'Fix the table label.', page: 3, quote: 'Table 2', createdAt: 2 },
     { kind: 'major', body: 'Add a baseline.', quote: 'We outperform prior work', page: 2, createdAt: 1 },
     { kind: 'strength', body: 'Clear problem statement.', page: 1, createdAt: 3 }
   ]
-  const summary = formatReviewSummary(notes, 'Example paper', 'weak-accept', 'The paper proposes a new method.')
-  assert.ok(summary.indexOf('Overall recommendation') < summary.indexOf('Paper summary'))
-  assert.ok(summary.indexOf('Paper summary') < summary.indexOf('Strengths (1)'))
+  const summary = formatReviewSummary(notes, PAPER_TITLE, 'weak-accept', 'The paper proposes a new method.')
+  assert.ok(summary.indexOf(OVERALL_RECOMMENDATION) < summary.indexOf(PAPER_SUMMARY_LABEL))
+  assert.ok(summary.indexOf(PAPER_SUMMARY_LABEL) < summary.indexOf('Strengths (1)'))
   assert.ok(summary.indexOf('Strengths (1)') < summary.indexOf('Major comments (1)'))
   assert.ok(summary.indexOf('Major comments (1)') < summary.indexOf('Minor comments (1)'))
   assert.match(summary, /Weak accept/)
@@ -21,7 +28,7 @@ test('summary contains reviewer comments without page numbers or quoted passages
 })
 
 test('empty review has a clear summary', () => {
-  assert.equal(formatReviewSummary([], 'Example paper'), 'Review summary: Example paper\n\nNo annotations yet.')
+  assert.equal(formatReviewSummary([], PAPER_TITLE), `Review summary: ${PAPER_TITLE}\n\nNo annotations yet.`)
 })
 
 test('typo summary shows only the reviewer comment', () => {
@@ -51,9 +58,9 @@ test('remaining annotation groups follow review priority', () => {
 })
 
 test('paper summary and recommendation work without annotations', () => {
-  const summary = formatReviewSummary([], 'Example paper', 'major-revision', 'The paper proposes a new review method.')
-  assert.match(summary, /Overall recommendation\nMajor revision/)
-  assert.match(summary, /Paper summary\nThe paper proposes a new review method\./)
+  const summary = formatReviewSummary([], PAPER_TITLE, MAJOR_REVISION_VALUE, PAPER_OVERVIEW)
+  assert.ok(summary.includes(`${OVERALL_RECOMMENDATION}\n${MAJOR_REVISION}`))
+  assert.ok(summary.includes(`${PAPER_SUMMARY_LABEL}\n${PAPER_OVERVIEW}`))
   assert.doesNotMatch(summary, /No annotations yet/)
 })
 
@@ -68,6 +75,6 @@ test('legacy general text becomes one paper-level annotation', () => {
 
 test('recommendation values are restricted to listed options', () => {
   assert.equal(recommendationLabel('strong-accept'), 'Strong accept')
-  assert.equal(normalizeRecommendation('major-revision'), 'major-revision')
+  assert.equal(normalizeRecommendation(MAJOR_REVISION_VALUE), MAJOR_REVISION_VALUE)
   assert.equal(normalizeRecommendation('unknown'), '')
 })
