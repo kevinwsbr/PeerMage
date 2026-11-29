@@ -15,7 +15,7 @@ export default tseslint.config(
     languageOptions: { parserOptions: { parser: tseslint.parser } }
   },
   {
-    files: ['src/**/*.ts', 'src/**/*.vue', 'tests/**/*.js'],
+    files: ['app/**/*.ts', 'app/**/*.vue', 'tests/**/*.js'],
     plugins: { sonarjs },
     rules: {
       'no-unused-vars': 'off',
@@ -30,7 +30,7 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node, ...globals.browser } }
   },
   {
-    files: ['src/**/*.{ts,vue}'],
+    files: ['app/**/*.{ts,vue}'],
     languageOptions: { globals: globals.browser },
     rules: {
       'no-undef': 'off',

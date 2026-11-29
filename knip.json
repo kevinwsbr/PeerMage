@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/pages/**/*.vue", "tests/**/*.test.js", "scripts/create-sample.mjs"],
-  "project": ["src/**/*.{ts,vue,css}", "tests/**/*.js", "scripts/**/*.mjs"],
+  "entry": ["app/pages/**/*.vue", "tests/**/*.test.js", "scripts/create-sample.mjs"],
+  "project": ["app/**/*.{ts,vue,css}", "tests/**/*.js", "scripts/**/*.mjs"],
   "ignoreDependencies": ["vue-tsc", "@iconify-json/lucide"]
 }
