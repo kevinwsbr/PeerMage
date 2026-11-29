@@ -49,7 +49,6 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc
 const { relatedPapers, relatedMode, relatedQuery, relatedResults, relatedLoading, relatedError, sanitizeRelated, lookupRelated, addRelated, addRelatedPdf } = useRelatedPapers()
 const toast = useToast()
 const fileInput = ref<NuxtFileInput | null>(null)
-const importInput = ref<NuxtFileInput | null>(null)
 const relatedPdfInput = ref<NuxtFileInput | null>(null)
 const pdf = shallowRef<pdfjsLib.PDFDocumentProxy | null>(null)
 const fileName = ref('')
@@ -144,6 +143,16 @@ function resizeNotebookWithKeyboard(event: KeyboardEvent) {
 function closeMenus() {
   openMenu.value = null
   recentOpen.value = false
+}
+
+function openPdfPicker() {
+  fileInput.value?.inputRef.value?.click()
+  closeMenus()
+}
+
+function openProjectPicker() {
+  document.querySelector<HTMLInputElement>('input[type="file"][accept="application/json,.json"]')?.click()
+  closeMenus()
 }
 
 function toggleMenu(name: string) {
@@ -743,10 +752,10 @@ onBeforeUnmount(() => {
           <UPopover :open="openMenu === 'file'" :ui="{ content: 'p-1' }" @update:open="value => value ? toggleMenu('file') : closeMenus()">
             <UButton class="file-menu-trigger" aria-haspopup="menu" :aria-expanded="openMenu === 'file'" color="neutral" variant="ghost" size="sm">File <ChevronDown :size="14" /></UButton>
             <template #content><div class="file-menu-panel" role="menu" aria-label="File menu">
-              <UButton role="menuitem" color="neutral" variant="ghost" size="sm" @click="closeMenus(); fileInput?.inputRef.value?.click()">Open… <span>⌘O</span></UButton>
-              <UButton role="menuitem" color="neutral" variant="ghost" size="sm" @click="closeMenus(); importInput?.inputRef.value?.click()">Open project…</UButton>
+              <UButton role="menuitem" color="neutral" variant="ghost" size="sm" @click="openPdfPicker">Open… <span>⌘O</span></UButton>
+              <UButton role="menuitem" color="neutral" variant="ghost" size="sm" @click="openProjectPicker">Open project…</UButton>
               <UButton role="menuitem" :disabled="!pdf" color="neutral" variant="ghost" size="sm" @click="closePdf">Close</UButton>
-              <UButton role="menuitem" color="neutral" variant="ghost" size="sm" @click="closeMenus(); fileInput?.inputRef.value?.click()">New project…</UButton>
+              <UButton role="menuitem" color="neutral" variant="ghost" size="sm" @click="openPdfPicker">New project…</UButton>
               <UButton role="menuitem" :disabled="!pdf" color="neutral" variant="ghost" size="sm" @click="openImportComments">Import comments…</UButton>
               <UButton role="menuitem" :disabled="!pdf" color="neutral" variant="ghost" size="sm" @click="duplicateProject">Duplicate current project</UButton>
               <UButton role="menuitem" :disabled="!pdf" color="neutral" variant="ghost" size="sm" @click="startRenameProject">Rename current project…</UButton>
@@ -934,7 +943,7 @@ onBeforeUnmount(() => {
     />
 
     <UInput ref="fileInput" class="sr-only" type="file" accept="application/pdf,.pdf,application/json,.json" @change="chooseFile" />
-    <UInput ref="importInput" class="sr-only" type="file" accept="application/json,.json" @change="importReview" />
+    <UInput class="sr-only" type="file" accept="application/json,.json" @change="importReview" />
     <UInput ref="relatedPdfInput" class="sr-only" type="file" accept="application/pdf,.pdf" @change="addRelatedPdf" />
   </div>
 </template>
