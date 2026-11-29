@@ -8,8 +8,6 @@
     "build": "nuxt build",
     "test": "node --experimental-strip-types --test",
     "test:e2e": "npm run build && playwright test",
-    "readme:artifacts": "node scripts/create-readme-demo.mjs",
-    "readme:screenshots": "node scripts/capture-readme-screenshots.mjs",
     "typecheck": "nuxt typecheck",
     "preview": "nuxt preview --host 0.0.0.0",
     "lint": "eslint app tests e2e *.config.js *.config.ts",

@@ -26,7 +26,7 @@ export default tseslint.config(
     }
   },
   {
-    files: ['tests/**/*.js', 'scripts/**/*.mjs', 'nuxt.config.ts', 'eslint.config.js'],
+    files: ['tests/**/*.js', 'nuxt.config.ts', 'eslint.config.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } }
   },
   {
