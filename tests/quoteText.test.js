@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { findQuoteOffsets, normalizeAnnotationQuotes, normalizeQuotedText } from '../src/features/review/quoteText.ts'
+import { findQuoteOffsets, normalizeAnnotationQuotes, normalizeQuotedText } from '../app/features/review/data/quoteText.ts'
 
 test('selected passages become one line', () => {
   assert.equal(normalizeQuotedText('  A result\n  from the paper\r\nwith extra   spaces  '), 'A result from the paper with extra spaces')

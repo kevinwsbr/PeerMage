@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { encodePdf } from '../src/features/review/projectFile.ts'
-import { parseProjectImport } from '../src/features/review/projectImport.ts'
+import { encodePdf } from '../app/features/review/data/projectFile.ts'
+import { parseProjectImport } from '../app/features/review/data/projectImport.ts'
 
 const note = { id: 'note-1', kind: 'comment', body: 'A note', page: 1, createdAt: 1 }
 

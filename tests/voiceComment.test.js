@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { encodeVoiceBlob, isValidVoiceAudio, voiceAudioSource } from '../src/features/review/voiceComment.ts'
+import { encodeVoiceBlob, isValidVoiceAudio, voiceAudioSource } from '../app/features/review/data/voiceComment.ts'
 
 const AUDIO_MIME_TYPE = 'audio/webm'
 

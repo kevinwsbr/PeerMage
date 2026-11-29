@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { changeAnnotationTypes } from '../src/features/review/bulkAnnotations.ts'
+import { changeAnnotationTypes } from '../app/features/review/data/bulkAnnotations.ts'
 
 test('bulk type change updates selected annotations without losing their locations or text', () => {
   const annotations = [

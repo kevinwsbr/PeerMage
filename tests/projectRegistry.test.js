@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { migrateLegacyProjects, upsertProject } from '../src/features/review/projectRegistry.ts'
+import { migrateLegacyProjects, upsertProject } from '../app/features/review/repositories/projectRegistry.ts'
 
 test('legacy recent PDFs become projects without losing the active review', () => {
   const recent = [{ key: 'paper-a', name: 'Paper A.pdf', openedAt: 10 }, { key: 'paper-b', name: 'Paper B.pdf', openedAt: 8 }]

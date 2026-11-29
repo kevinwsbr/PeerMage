@@ -4,10 +4,10 @@ import test from 'node:test'
 import { PDFDocument, PDFHexString, PDFName } from 'pdf-lib'
 import fontkit from '@pdf-lib/fontkit'
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs'
-import { createCommentedPdf } from '../src/features/review/pdfExport.ts'
+import { createCommentedPdf } from '../app/features/review/pdfExport.ts'
 
 const GENERAL_ASSESSMENT = 'General assessment.'
-import { findPdfTitleRectangles } from '../src/features/review/pdfTitleLocation.ts'
+import { findPdfTitleRectangles } from '../app/features/review/data/pdfTitleLocation.ts'
 
 const fontOptions = {
   paperTitle: 'A Sample Paper on Research Practice',

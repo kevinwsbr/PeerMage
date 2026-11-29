@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileBuffer } from '../src/features/review/fileRead.ts'
+import { readFileBuffer } from '../app/features/review/data/fileRead.ts'
 
 test('file buffer reads return bytes when the browser file succeeds', async () => {
   const bytes = new ArrayBuffer(8)

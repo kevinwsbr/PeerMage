@@ -12,7 +12,7 @@
     "readme:screenshots": "node scripts/capture-readme-screenshots.mjs",
     "typecheck": "nuxt typecheck",
     "preview": "nuxt preview --host 0.0.0.0",
-    "lint": "eslint src tests e2e *.config.js *.config.ts",
+    "lint": "eslint app tests e2e *.config.js *.config.ts",
     "deadcode": "knip",
     "test:unit": "node --experimental-strip-types --test"
   },

@@ -1,0 +1,13 @@
+export type RecommendationValue =
+  | 'strong-accept'
+  | 'accept'
+  | 'weak-accept'
+  | 'borderline'
+  | 'weak-reject'
+  | 'reject'
+  | 'strong-reject'
+  | 'accept-as-is'
+  | 'minor-revision'
+  | 'major-revision'
+  | 'revise-and-resubmit'
+  | 'journal-reject'

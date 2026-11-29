@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseReviewComments } from '../src/features/review/importReviewComments.ts'
+import { parseReviewComments } from '../app/features/review/data/importReviewComments.ts'
 
 test('imports grouped bullets as typed paper-wide comments', () => {
   const source = `Strengths (2)\\

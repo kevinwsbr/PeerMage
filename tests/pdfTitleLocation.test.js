@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { findPdfTitleRectangles } from '../src/features/review/pdfTitleLocation.ts'
+import { findPdfTitleRectangles } from '../app/features/review/data/pdfTitleLocation.ts'
 
 const item = (str, x, y, width, height) => ({ str, transform: [height, 0, 0, height, x, y], width, height })
 

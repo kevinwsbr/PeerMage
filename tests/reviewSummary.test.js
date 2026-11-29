@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatReviewSummary } from '../src/features/review/reviewSummary.ts'
-import { migrateLegacyGeneralComments } from '../src/features/review/legacyGeneralComments.ts'
-import { normalizeRecommendation, recommendationLabel } from '../src/features/review/recommendation.ts'
+import { formatReviewSummary } from '../app/features/review/data/reviewSummary.ts'
+import { migrateLegacyGeneralComments } from '../app/features/review/data/legacyGeneralComments.ts'
+import { normalizeRecommendation, recommendationLabel } from '../app/features/review/data/recommendation.ts'
 
 const PAPER_TITLE = 'Example paper'
 const PAPER_OVERVIEW = 'The paper proposes a new review method.'

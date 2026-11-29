@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { useProjectRegistry } from '../src/features/review/composables/useProjectRegistry.ts'
+import { useProjectRegistry } from '../app/composables/review/useProjectRegistry.ts'
 
 test('project registry reports unavailable browser storage and leaves project state intact', () => {
   const previousWindow = globalThis.window

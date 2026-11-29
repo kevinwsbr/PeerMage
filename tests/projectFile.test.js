@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { decodePdf, encodePdf } from '../src/features/review/projectFile.ts'
+import { decodePdf, encodePdf } from '../app/features/review/data/projectFile.ts'
 
 test('PDF bytes survive a project JSON roundtrip across base64 chunks', () => {
   const original = new Uint8Array(50_123)

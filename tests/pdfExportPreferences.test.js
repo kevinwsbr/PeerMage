@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readPdfExportPreferences, savePdfExportPreferences } from '../src/features/review/pdfExportPreferences.ts'
+import { readPdfExportPreferences, savePdfExportPreferences } from '../app/features/review/repositories/pdfExportPreferences.ts'
 
 function withWindow(value, run) {
   const previousWindow = globalThis.window

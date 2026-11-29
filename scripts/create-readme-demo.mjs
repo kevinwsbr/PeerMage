@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs'
-import { createCommentedPdf } from '../src/features/review/pdfExport.ts'
+import { createCommentedPdf } from '../app/features/review/pdfExport.ts'
 
 const pdfPath = new URL('../public/sample-paper.pdf', import.meta.url)
 const pdfBytes = new Uint8Array(await readFile(pdfPath))
