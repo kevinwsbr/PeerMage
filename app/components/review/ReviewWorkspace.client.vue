@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type ComponentPublicInstance, type ShallowRef } from 'vue'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import { ArrowRight, FileText, X } from 'lucide-vue-next'
+import { ArrowRight, FileText, Highlighter, ThumbsDown, ThumbsUp, X } from 'lucide-vue-next'
 import PdfPage from './PdfPage.vue'
 import AnnotationComposer from './AnnotationComposer.vue'
 import ReaderToolbar from './ReaderToolbar.vue'
@@ -466,12 +466,30 @@ onBeforeUnmount(() => {
             :has-pdf="!!pdf"
             :renaming-project="renamingProject"
             :rename-draft="renameDraft"
-            :counts="counts"
             @update:rename-draft="renameDraft = $event"
             @save-rename="renameProject"
             @start-rename="startRenameProject"
             @cancel-rename="cancelRenameProject"
           />
+        </div>
+        <div class="topbar-actions">
+          <div v-if="pdf" class="topbar-counts" aria-label="Review counts">
+            <UBadge class="count-strength" color="success" variant="subtle" size="sm" :aria-label="`${counts.strength} strengths`">
+              <ThumbsUp :size="13" />
+              <strong>{{ counts.strength }}</strong>
+              <span class="topbar-count-label">Strengths</span>
+            </UBadge>
+            <UBadge class="count-weakness" color="error" variant="subtle" size="sm" :aria-label="`${counts.weakness} weaknesses`">
+              <ThumbsDown :size="13" />
+              <strong>{{ counts.weakness }}</strong>
+              <span class="topbar-count-label">Weaknesses</span>
+            </UBadge>
+            <UBadge class="count-highlight" color="warning" variant="subtle" size="sm" :aria-label="`${counts.highlight} highlights`">
+              <Highlighter :size="13" />
+              <strong>{{ counts.highlight }}</strong>
+              <span class="topbar-count-label">Highlights</span>
+            </UBadge>
+          </div>
         </div>
       </header>
 
