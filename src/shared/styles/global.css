@@ -1,0 +1,539 @@
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body,
+  #__nuxt {
+    height: 100%;
+    min-width: 20rem;
+    min-height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    @apply m-0 bg-default font-sans text-default antialiased;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .app-loading {
+    @apply grid min-h-svh place-items-center bg-default text-muted;
+  }
+
+  .app-shell {
+    @apply flex h-dvh min-h-0 overflow-hidden bg-default text-default;
+  }
+
+  .rail {
+    @apply flex w-14 shrink-0 flex-col items-center gap-2 border-r border-default bg-inverted py-4 text-inverted;
+  }
+
+  .rail-icon {
+    @apply grid size-10 place-items-center rounded-lg text-inverted hover:bg-accented;
+  }
+
+  .main-shell {
+    @apply flex min-h-0 min-w-0 flex-1 flex-col;
+  }
+
+  .topbar {
+    @apply flex h-12 shrink-0 items-center justify-between gap-3 border-b border-default bg-default px-4;
+  }
+
+  .topbar-left,
+  .topbar-title,
+  .topbar-actions,
+  .topbar-counts {
+    @apply flex min-w-0 items-center gap-2;
+  }
+
+  .topbar-left {
+    @apply flex-1;
+  }
+
+  .topbar-title {
+    @apply truncate text-sm font-semibold;
+  }
+
+  .topbar-actions {
+    @apply shrink-0;
+  }
+
+  .topbar-counts {
+    @apply gap-1;
+  }
+
+  .topbar-counts [data-slot="base"] { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-xs; }
+
+  .topbar-counts strong { @apply font-semibold text-current; }
+  .topbar-count-label { @apply text-current/85; }
+  .topbar-counts .count-strength { @apply text-success; }
+  .topbar-counts .count-weakness { @apply text-error; }
+  .topbar-counts .count-highlight { @apply text-warning; }
+
+  .save-message {
+    @apply inline-flex items-center gap-1 text-xs text-success;
+  }
+
+  .workspace {
+    @apply flex min-h-0 flex-1;
+  }
+
+  .reader-pane {
+    @apply relative flex min-h-0 min-w-0 flex-1 flex-col bg-muted;
+    container: reader / inline-size;
+  }
+
+  .reader-toolbar {
+    @apply flex min-h-12 shrink-0 items-center gap-3 border-y border-default bg-default px-4;
+  }
+
+  .toolbar-group,
+  .page-zoom {
+    @apply flex items-center gap-1;
+  }
+
+  .tool-select {
+    @apply min-w-0 flex-1 overflow-x-auto;
+    scrollbar-width: none;
+    container: tools / inline-size;
+  }
+  .tool-select::-webkit-scrollbar { display: none; }
+
+  .page-zoom { @apply min-w-0 shrink-0; }
+  .fit-width-button { @apply whitespace-nowrap; }
+
+  .tool-button {
+    @apply shrink-0;
+  }
+
+  .reader-toolbar [data-slot="base"] { @apply px-2 py-1 text-xs; }
+  .notebook-tabs [data-slot="base"],
+  .filter-row [data-slot="base"],
+  .related-mode [data-slot="base"],
+  .selection-kinds [data-slot="base"] { @apply px-2 py-1 text-xs; }
+
+  .page-indicator,
+  .zoom-indicator {
+    @apply whitespace-nowrap font-mono text-xs text-muted;
+  }
+
+  .toolbar-divider {
+    @apply mx-1 h-5 w-px bg-border;
+  }
+
+  .reader-content {
+    @apply relative min-h-0 flex-1 overflow-auto bg-muted;
+  }
+
+  .pages-stack { @apply flex w-max min-w-full flex-col items-center gap-8 px-8 pt-8 pb-0; }
+
+  .pdf-page-wrap {
+    @apply relative flex flex-col items-center;
+  }
+
+  .page-caption {
+    @apply flex h-7 w-full items-center gap-3 font-mono text-xs uppercase tracking-wide text-muted;
+  }
+
+  .page-caption-line {
+    @apply h-px flex-1 bg-border;
+  }
+
+  .pdf-page {
+    @apply relative overflow-hidden bg-white shadow-xl;
+    touch-action: auto;
+  }
+
+  .pdf-page canvas {
+    @apply block;
+  }
+
+  .pdf-page.tool-comment,
+  .pdf-page.tool-strength,
+  .pdf-page.tool-weakness,
+  .pdf-page.tool-highlight {
+    cursor: crosshair;
+  }
+
+  .pdf-page.tool-highlight {
+    touch-action: none;
+  }
+
+  .textLayer {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    overflow: clip;
+    line-height: 1;
+    text-align: initial;
+    text-size-adjust: none;
+    transform-origin: 0 0;
+    user-select: text;
+  }
+
+  .textLayer :is(span, br) {
+    position: absolute;
+    color: transparent;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0 0;
+  }
+
+  .textLayer span.markedContent {
+    top: 0;
+    height: 0;
+  }
+
+  .textLayer ::selection {
+    background: color-mix(in srgb, var(--ui-primary) 30%, transparent);
+  }
+
+  .text-mark {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ui-warning) 36%, transparent);
+    mix-blend-mode: multiply;
+  }
+
+  .text-mark-comment,
+  .text-mark-strength,
+  .text-mark-weakness,
+  .text-mark-major,
+  .text-mark-minor,
+  .text-mark-typo,
+  .text-mark-question {
+    border-bottom: 2px solid currentColor;
+  }
+
+  .text-mark-comment { color: var(--ui-info); background: color-mix(in srgb, var(--ui-info) 18%, transparent); }
+  .text-mark-strength { color: var(--ui-success); background: color-mix(in srgb, var(--ui-success) 18%, transparent); }
+  .text-mark-weakness,
+  .text-mark-major { color: var(--ui-error); background: color-mix(in srgb, var(--ui-error) 16%, transparent); }
+  .text-mark-minor { color: var(--ui-info); background: color-mix(in srgb, var(--ui-info) 16%, transparent); }
+  .text-mark-typo { color: var(--ui-warning); background: color-mix(in srgb, var(--ui-warning) 16%, transparent); border-bottom-style: dashed; }
+  .text-mark-question { color: var(--ui-primary); background: color-mix(in srgb, var(--ui-primary) 16%, transparent); }
+  .text-mark-highlight { pointer-events: auto; cursor: help; z-index: 3; }
+  .text-mark-selected { outline: 2px solid var(--mark-type-color, var(--ui-primary)); outline-offset: 1px; }
+  .text-mark-draft { background: color-mix(in srgb, var(--ui-primary) 22%, transparent); }
+
+  .annotation-pin {
+    @apply absolute z-10 grid size-7 place-items-center rounded-full border-2 border-white p-0 text-white shadow-md;
+    margin: -0.875rem 0 0 -0.875rem;
+  }
+
+  .pin-comment { @apply bg-info; }
+  .pin-strength { @apply bg-success; }
+  .pin-weakness,
+  .pin-major { @apply bg-error; }
+  .pin-minor { @apply bg-info; }
+  .pin-typo { @apply bg-warning; }
+  .pin-question { @apply bg-primary; }
+
+  .annotation-highlight,
+  .draft-highlight {
+    position: absolute;
+    z-index: 2;
+    min-width: 4px;
+    min-height: 4px;
+    border: 0;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ui-warning) 40%, transparent);
+    mix-blend-mode: multiply;
+  }
+
+  .annotation-highlight { pointer-events: auto; cursor: help; }
+  .draft-highlight { pointer-events: none; outline: 1px solid var(--ui-warning); }
+
+  .selection-popover { @apply absolute z-20 w-80 max-w-[calc(100%-1rem)] rounded-xl border border-default bg-default p-3 shadow-xl; }
+  .selection-quote-row { @apply mb-2 flex min-w-0 items-center gap-2; }
+  .selection-quote { @apply min-w-0 flex-1 truncate text-xs text-muted; }
+  .selection-kind-menu { @apply flex w-full justify-start gap-2; }
+  .selection-kind-menu span { @apply flex-1 text-left; }
+  .selection-note-input,
+  .selection-popover [data-slot="root"],
+  .paper-overview [data-slot="root"],
+  .composer [data-slot="root"]:has(textarea),
+  .import-dialog [data-slot="root"]:has(textarea) { display: block !important; width: 100% !important; min-width: 0 !important; }
+
+  .selection-popover textarea {
+    @apply my-1 block w-full resize-y;
+    min-height: 4rem;
+    max-height: 7rem;
+  }
+
+  .selection-actions { @apply mt-1 flex items-center justify-between gap-2 py-2; }
+  .selection-voice,
+  .selection-save { @apply px-3 py-2; }
+  .selection-save { @apply ml-auto shrink-0; }
+
+  .error-banner {
+    @apply flex items-center justify-between gap-3 border-b border-error/30 bg-error/10 px-4 py-3 text-sm text-error;
+  }
+
+  .loading-card,
+  .empty-reader {
+    @apply absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center text-muted;
+  }
+
+  .loading-card { @apply gap-4; }
+  .loading-spinner { @apply size-7 animate-spin rounded-full border-2 border-default border-t-primary; }
+  .empty-reader { @apply max-w-md gap-3 px-5; }
+  .empty-reader h2 { @apply text-xl font-semibold text-default; }
+  .empty-reader p { @apply text-sm text-muted; }
+  .empty-icon { @apply grid size-16 place-items-center rounded-2xl bg-elevated text-primary; }
+
+  .reader-footer {
+    @apply flex h-9 shrink-0 items-center gap-3 border-t border-default bg-default px-4 text-xs text-muted;
+  }
+
+  .reader-footer strong { @apply font-mono font-medium text-default; }
+  .progress-track { @apply h-1 w-28 overflow-hidden rounded-full bg-elevated; }
+  .progress-track div { @apply h-full rounded-full bg-primary transition-[width]; }
+
+  .notebook {
+    @apply relative flex min-h-0 min-w-0 shrink-0 flex-col overflow-hidden border-l border-default bg-default;
+    width: var(--notebook-width);
+    max-width: min(42%, calc(100% - 360px));
+  }
+
+  .workspace.notebook-left > .notebook { order: -1; border-left: 0; border-right: 1px solid var(--ui-border); }
+
+  .notebook-resize {
+    @apply absolute inset-y-0 left-0 z-10 w-1 cursor-col-resize touch-none hover:bg-primary/30;
+  }
+
+  .workspace.notebook-left .notebook-resize { right: 0; left: auto; }
+
+  .notebook-head {
+    @apply flex shrink-0 items-center justify-between gap-3 border-b border-default px-4 py-2;
+  }
+
+  .notebook-head h2 { @apply text-base font-semibold text-default; }
+  .notebook-tabs { @apply w-full shrink-0; }
+  .paper-overview { @apply min-h-0 flex-1 overflow-y-auto bg-default px-5 py-5; }
+  .paper-overview-heading { @apply mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-default pb-4; }
+  .paper-overview-heading h3 { @apply text-lg font-semibold tracking-tight text-default; }
+  .paper-overview-save { @apply inline-flex items-center gap-1.5 text-xs text-muted; }
+  .paper-overview-fields { @apply grid gap-2; }
+  .paper-overview label { @apply mt-3 block text-sm font-medium text-default; }
+  .paper-overview [data-slot="root"] { @apply block w-full; }
+  .paper-overview textarea { @apply min-h-32 resize-y leading-6; }
+  .recommendation-select { @apply w-full; }
+  .add-general-comment { @apply mt-4; }
+  .notebook-section-title { @apply flex items-center justify-between gap-3 px-4 py-3 text-xs font-semibold text-muted; }
+  .note-section-actions { @apply flex items-center gap-2; }
+  .note-search { @apply flex items-center gap-2 px-4 pb-3 text-muted; }
+  .note-search > div { @apply min-w-0 flex-1; }
+  .bulk-edit-bar { @apply grid grid-cols-2 items-center gap-2 border-b border-default px-4 pb-3; }
+  .bulk-kind-select { @apply col-span-2 w-full; }
+  .notes-list { @apply min-h-0 flex-1 overflow-y-auto p-4; }
+  .no-notes { @apply grid justify-items-center gap-2 px-4 py-8 text-center; }
+  .no-notes-art { @apply grid size-12 place-items-center rounded-full bg-elevated text-primary; }
+  .no-notes h3 { @apply font-semibold text-default; }
+  .no-notes p { @apply text-sm leading-6 text-muted; }
+
+  .note-card {
+    @apply relative mb-2 cursor-pointer rounded-xl bg-default shadow-none transition-colors hover:bg-elevated;
+  }
+
+  .note-card-top { @apply flex items-center gap-2 text-xs; }
+  .note-card-spacer { @apply min-w-0 flex-1; }
+  .note-location { @apply mt-2 block text-[10px] font-medium uppercase tracking-wide text-muted; }
+  .note-card blockquote { @apply my-2 border-l-2 border-default pl-2 text-sm italic text-muted; }
+  .note-card p { @apply my-2 whitespace-pre-wrap break-words text-sm leading-5 text-default; }
+  .note-actions { @apply flex shrink-0 items-center gap-0.5; }
+  .note-audio,
+  .voice-preview { @apply mt-2 block h-9 w-full; }
+
+  .summary-content,
+  .related-content { @apply min-h-0 flex-1 overflow-y-auto p-5; }
+  .summary-heading,
+  .related-card-actions { @apply flex items-center justify-between gap-3; }
+  .summary-heading { @apply mb-5 border-b border-default pb-3; }
+  .summary-heading > button { @apply shrink-0 whitespace-nowrap; }
+  .summary-heading h3,
+  .related-intro h3 { @apply text-base font-semibold text-default; }
+  .related-intro p { @apply mt-1 text-sm leading-5 text-muted; }
+  .summary-paper-title { @apply mb-4 text-lg font-medium leading-6 text-default; }
+  .summary-recommendation { @apply mb-5 grid gap-1 border-b border-default pb-4; }
+  .summary-recommendation dt,
+  .summary-paper-notes h4,
+  .summary-group h4 { @apply text-xs font-semibold uppercase tracking-wide text-muted; }
+  .summary-recommendation dd { @apply text-sm font-medium text-default; }
+  .summary-paper-notes { @apply mb-5 border-b border-default pb-4; }
+  .summary-paper-notes p { @apply mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-default; }
+  .summary-groups { @apply divide-y divide-default; }
+  .summary-group { @apply py-4 first:pt-0 last:pb-0; }
+  .summary-group h4 { @apply flex items-center justify-between gap-3; }
+  .summary-group h4 span { @apply rounded-full bg-elevated px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted; }
+  .summary-group ul { @apply mt-2 space-y-2; }
+  .summary-group li { @apply list-disc ps-1 ms-4 text-sm leading-5 text-default marker:text-muted; }
+  .summary-empty { @apply py-5 text-sm leading-6 text-muted; }
+  .related-mode { @apply mt-4 flex gap-1; }
+  .related-mode > button { @apply flex-1; }
+  .related-form { @apply mt-4; }
+  .related-form label,
+  .import-dialog label { @apply mb-2 block text-xs font-semibold text-muted; }
+  .related-form > div { @apply flex items-center gap-2; }
+  .related-form > div > div { @apply min-w-0 flex-1; }
+  .related-upload,
+  .related-empty { @apply mt-4 rounded-lg border border-dashed border-default p-4 text-center text-sm text-muted; }
+  .related-upload > button { @apply mt-2; }
+  .related-status,
+  .related-error { @apply mt-3 text-sm text-muted; }
+  .related-error { @apply text-error; }
+  .related-results,
+  .related-list { @apply mt-5; }
+  .related-results h4,
+  .related-list h4 { @apply mb-2 text-xs font-semibold uppercase tracking-wide text-muted; }
+  .related-card { @apply mb-2 rounded-lg border border-default bg-default p-3; }
+  .related-card strong { @apply text-sm font-medium text-default; }
+  .related-card p,
+  .related-card small { @apply mt-1 block text-xs leading-5 text-muted; }
+  .related-card-actions { @apply mt-2 items-center; }
+  .notebook-tip { @apply flex gap-3 border-t border-default bg-elevated p-4 text-sm; }
+  .notebook-tip p { @apply mt-1 text-xs leading-5 text-muted; }
+  .tip-icon { @apply text-primary; }
+
+  .app-menu-bar { @apply flex shrink-0 items-center gap-1; }
+  .file-menu-panel {
+    @apply max-h-[min(75vh,32rem)] w-64 overflow-y-auto rounded-lg bg-default;
+  }
+  .file-menu-panel > button,
+  .recent-list button { @apply flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm text-default hover:bg-elevated; }
+  .file-menu-panel button span { @apply text-xs text-muted; }
+  .file-menu-divider { @apply my-1 h-px bg-border; }
+  .recent-list { @apply max-h-44 overflow-y-auto; }
+  .recent-list button { @apply justify-start; }
+  .recent-list button svg { @apply shrink-0; }
+  .recent-empty { @apply px-3 py-2 text-sm text-muted; }
+  .project-list-name { @apply min-w-0 flex-1 truncate; }
+  .project-title-area { @apply flex min-w-0 items-center gap-1; }
+  .project-title-edit { @apply flex min-w-0 flex-1 items-center gap-1; }
+  .project-title-edit > div { @apply min-w-0 flex-1; }
+  .project-title-edit [data-slot="base"] { @apply min-w-0; }
+
+  .composer,
+  .export-dialog {
+    @apply max-h-[min(92dvh,52rem)] w-full overflow-y-auto rounded-lg border border-default bg-default p-5 shadow-2xl sm:p-6;
+  }
+
+  .composer-top,
+  .export-dialog-top { @apply flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-wider text-muted; }
+  .composer h2,
+  .export-dialog h2 { @apply mt-4 text-xl font-semibold text-default; }
+  .composer-subtitle,
+  .export-dialog > p { @apply mt-2 text-sm leading-6 text-muted; }
+  .kind-picker { @apply my-4 flex flex-wrap gap-2; }
+  .kind-picker .active { @apply ring-1 ring-primary/40; }
+  .composer label { @apply mb-2 mt-4 block text-xs font-semibold text-muted; }
+  .voice-panel { @apply mt-4 grid gap-2 rounded-lg border border-default bg-elevated p-3 sm:p-4; }
+  .voice-actions { @apply flex flex-wrap items-center gap-2; }
+  .voice-install { @apply mt-1; }
+  .voice-hint,
+  .voice-limit,
+  .voice-status { @apply mt-0 text-xs leading-5 text-muted; }
+  .voice-status { @apply text-success; }
+  .composer .voice-service-choice { @apply m-0 flex items-start gap-2 rounded-md border border-default bg-default px-3 py-2 text-xs leading-5 text-muted; }
+  .composer .voice-service-choice [data-slot="root"] { width: auto !important; flex: none; }
+  .composer-actions,
+  .export-dialog-actions { @apply mt-5 flex justify-end gap-2; }
+  .export-options { @apply mt-4 grid gap-2; }
+  .export-option { @apply flex cursor-pointer items-start gap-3 rounded-lg border border-default bg-default p-3; }
+  .export-option:has([data-state="checked"]) { @apply border-primary/50 bg-primary/5; }
+  .export-option strong,
+  .export-option small { @apply block; }
+  .export-option strong { @apply text-sm font-medium text-default; }
+  .export-option small { @apply mt-1 text-xs leading-5 text-muted; }
+  .import-dialog { @apply w-full; }
+  .import-preview { @apply mt-3 flex flex-wrap items-center gap-2 text-xs text-muted; }
+  .import-preview strong { @apply font-semibold text-default; }
+  .import-preview span { @apply rounded-full border border-default px-2 py-1; }
+  .import-feedback { @apply mt-3 text-sm leading-5 text-warning; }
+  .import-feedback.error { @apply text-error; }
+
+  .mobile-notes-button,
+  .mobile-close { @apply hidden; }
+
+  @container tools (max-width: 720px) {
+    .tool-button span { @apply hidden; }
+    .tool-button { @apply px-2; }
+  }
+  @container reader (max-width: 720px) {
+    .reader-toolbar { @apply gap-1 px-2; }
+    .page-zoom [data-slot="base"] { @apply px-1.5; }
+    .fit-width-button { @apply px-1.5; }
+  }
+  @container reader (max-width: 560px) {
+    .zoom-indicator { @apply hidden; }
+    .toolbar-divider { @apply mx-0.5; }
+  }
+  @media (max-width: 900px) {
+    .notebook {
+      @apply fixed inset-y-12 right-0 z-20 border-l shadow-2xl transition-transform;
+      width: min(30rem, calc(100vw - 2.5rem));
+      max-width: none;
+      transform: translateX(var(--notebook-mobile-offset, 100%));
+    }
+
+    .notebook.mobile-open { transform: translateX(0); }
+    .notebook.mobile-left { right: auto; left: 0; }
+    .mobile-notes-button,
+    .mobile-close { @apply inline-flex; }
+    .notebook-head { @apply flex; }
+  }
+
+  @media (max-width: 620px) {
+    .topbar { @apply h-11 px-2; }
+    .topbar-title { @apply max-w-[30vw] text-xs; }
+    .topbar-actions { @apply gap-1; }
+    .topbar-counts { @apply gap-1; }
+    .topbar-count-label { @apply hidden; }
+    .reader-toolbar { @apply min-h-11 gap-1 px-2; }
+    .tool-select { @apply flex-1; }
+    .tool-button span { @apply hidden; }
+    .page-zoom { @apply gap-0; }
+    .zoom-indicator { @apply hidden; }
+    .pages-stack { @apply gap-5 px-4 pt-4 pb-0; }
+    .reader-footer { @apply px-3; }
+    .app-menu-bar { @apply gap-0; }
+    .file-menu-panel { @apply w-56; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

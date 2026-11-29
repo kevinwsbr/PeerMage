@@ -1,0 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@300..900&display=swap');
+@import "tailwindcss";
+@import "@nuxt/ui";
+@import "../../shared/styles/global.css";
+
+@theme {
+  --font-sans: 'Figtree', sans-serif;
+}
+
+@layer base {
+  body {
+    line-height: 1.6;
+  }
+}
+
+:root {
+  --ui-radius: 0.5rem;
+}
