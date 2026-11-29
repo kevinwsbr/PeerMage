@@ -1,0 +1,91 @@
+{
+  "app": "PeerMage",
+  "version": 4,
+  "paper": "A Sample Paper on Research Practice",
+  "projectName": "PeerMage Feature Tour",
+  "fingerprint": "62b8dc0c4e77b957ee69f6c97bd0bb8f",
+  "exportedAt": "2026-11-29T16:20:34.629Z",
+  "pdf": {
+    "name": "sample-paper.pdf",
+    "encoding": "base64",
+    "data": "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"
+  },
+  "annotations": [
+    {
+      "id": "demo-highlight-claim",
+      "kind": "highlight",
+      "body": "The authors state the central claim plainly, giving readers a useful frame for evaluating the evidence.",
+      "quote": "Our central claim is simple:",
+      "page": 1,
+      "createdAt": 1
+    },
+    {
+      "id": "demo-strength-routine",
+      "kind": "strength",
+      "body": "A lightweight review routine gives readers a clear, repeatable way to track claims and evidence.",
+      "quote": "This example proposes a small review routine.",
+      "page": 1,
+      "createdAt": 2
+    },
+    {
+      "id": "demo-major-method",
+      "kind": "major",
+      "body": "Please report how many records were excluded and compare their characteristics with the retained sample. This information is necessary to assess selection bias and reproduce the analysis.",
+      "quote": "The study excludes incomplete records before analysis.",
+      "page": 2,
+      "createdAt": 3
+    },
+    {
+      "id": "demo-question-baselines",
+      "kind": "question",
+      "body": "Which baselines best represent current practice, and how were they selected?",
+      "quote": "report enough detail for another",
+      "page": 2,
+      "createdAt": 4
+    },
+    {
+      "id": "demo-comment-interpretation",
+      "kind": "comment",
+      "body": "Could the discussion distinguish the measured result from the broader interpretation?",
+      "quote": "A strong discussion separates observed results from interpretation.",
+      "page": 2,
+      "createdAt": 5
+    },
+    {
+      "id": "demo-minor-boundaries",
+      "kind": "minor",
+      "body": "Consider naming the disciplines or study settings where this routine is most applicable.",
+      "quote": "First, mark passages that carry the main argument.",
+      "page": 1,
+      "createdAt": 6
+    },
+    {
+      "id": "demo-typo-passage",
+      "kind": "typo",
+      "body": "The comparison needs one more detail before another team can reproduce it.",
+      "quote": "report enough detail for another",
+      "page": 2,
+      "createdAt": 7
+    },
+    {
+      "id": "demo-weakness-reproducibility",
+      "kind": "weakness",
+      "body": "The current description leaves key preprocessing decisions unclear, making it difficult to reproduce the evaluation.",
+      "quote": "whether the excluded cases differ from",
+      "page": 2,
+      "createdAt": 8
+    }
+  ],
+  "paperSummary": "A practical, evidence-centered review routine gives readers a clear way to track claims, methods, and limitations across a paper.",
+  "overallRecommendation": "Revise",
+  "relatedPapers": [
+    {
+      "id": "demo-related-1",
+      "title": "Making Research Reviews More Reproducible",
+      "authors": "A. Reviewer and B. Scholar",
+      "year": 2024,
+      "venue": "Journal of Research Practice",
+      "doi": "10.5555/peermage.demo.2024"
+    }
+  ]
+}
