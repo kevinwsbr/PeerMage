@@ -21,7 +21,7 @@ PeerMage is a workspace for reviewing research papers. Read a PDF, attach struct
 
 ### PDF export
 
-The export places reviewer notes in both page margins and includes passage highlights. Yellow PDF comment icons are turned off.
+The export places reviewer notes in both page margins and includes passage highlights.
 
 ![Exported paper page with reviewer comments on the left and right margins](screenshots/exported-paper.png)
 
